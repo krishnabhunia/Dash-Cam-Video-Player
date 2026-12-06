@@ -43,6 +43,7 @@ public static class InfoContent
             new InfoRow("Settings file", AppState.SettingsPath),
             new InfoRow("Dashcam folder", AppState.Settings.CardFolder ?? "not chosen yet"),
             new InfoRow("Saved videos", SaveRunner.FolderFor(AppState.Settings)),
+            new InfoRow("Lists of deleted files", Views.DeleteWindow.ListFolder),
             new InfoRow("Colours", AppState.Settings.Theme),
             new InfoRow("System", RuntimeInformation.OSDescription + " · " + RuntimeInformation.OSArchitecture),
             new InfoRow("Runtime", RuntimeInformation.FrameworkDescription),
@@ -73,8 +74,14 @@ public static class InfoContent
         - FFmpeg joins the clips without changing the picture (Full and Preview), or makes a smaller 1080p picture (Compact).
         - The video is written under a temporary name and gets its real name only when it is complete.
         - The footage report is read from the clips' indexes; no video is decoded for it.
+        ## How deleting works
+        - Only the Delete from card window deletes, and only after its check step.
+        - It deletes clips and pictures it knows by name, in the Rec, Emergency, Event, Parking and Timelapse folders. The camera's own files and all folders stay.
+        - Emergency clips are left out unless you tick them.
+        - With "copy first", a file is deleted only after its copy on the computer has the same size.
+        - There is no Recycle Bin on a memory card: a deleted file is gone.
         ## What the app never does
-        - It never writes to, renames or deletes anything in the dashcam folder.
+        - Playing and saving never write to, rename or delete anything in the dashcam folder.
         - It sends nothing anywhere. The only network use is looking for and downloading new versions from GitHub.
         ## Third-party parts
         - VLC (libVLC) by VideoLAN, under the LGPL.

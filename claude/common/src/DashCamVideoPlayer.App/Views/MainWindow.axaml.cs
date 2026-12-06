@@ -33,6 +33,8 @@ public partial class MainWindow : Window
     private string? _clipInfoPath;
     private string? _status;
     private CancellationTokenSource? _saving;
+    private DeleteWindow? _deleteWindow;
+    private DateOnly? _dayBeforeDelete;
     private bool _fillingBoxes;
 
     public MainWindow()
@@ -126,6 +128,8 @@ public partial class MainWindow : Window
     public string NoteShown => NoteBox.IsVisible ? NoteText.Text ?? "" : CenterBox.IsVisible ? CenterText.Text ?? "" : "";
     public string ClockShown => ClockLabel.Text ?? "";
     public bool SavingShown => SavingBar.IsVisible;
+    public bool DeleteButtonsShown => DeleteButton.IsVisible && DeleteDayButton.IsVisible;
+    public DeleteWindow? DeleteWindowOpen => _deleteWindow;
 
     /// <summary>True when the video sits above the timeline without covering it; the self-test checks it.</summary>
     public bool VideoFits
@@ -150,6 +154,7 @@ public partial class MainWindow : Window
         // Larger text needs a larger smallest window, or the video would be squeezed out.
         _sizer.Use("Main", SmallestWidth * scale, SmallestHeight * scale);
         Timeline.InvalidateVisual();
+        _deleteWindow?.SavedChanged();
         // Buttons made in code took their colours from the old palette.
         if (_player?.Day is { } day && PlayerPanel.IsVisible)
         {
@@ -197,7 +202,7 @@ public partial class MainWindow : Window
     {
         StartPanel.IsVisible = true;
         PlayerPanel.IsVisible = false;
-        ChangeFolderButton.IsVisible = SavedButton.IsVisible = false;
+        ChangeFolderButton.IsVisible = SavedButton.IsVisible = DeleteButton.IsVisible = false;
         FolderLabel.Text = "";
         FolderLabel.IsVisible = false;
         StartFolder.Text = resolved ?? asked ?? "";
@@ -234,7 +239,7 @@ public partial class MainWindow : Window
         if (_index is not { } index) return;
         StartPanel.IsVisible = false;
         PlayerPanel.IsVisible = true;
-        ChangeFolderButton.IsVisible = SavedButton.IsVisible = true;
+        ChangeFolderButton.IsVisible = SavedButton.IsVisible = DeleteButton.IsVisible = true;
         FolderLabel.Text = "Reading from " + index.Card.Root;
         FolderLabel.IsVisible = true;
         ToolTip.SetTip(FolderLabel, index.Card.Root);
@@ -637,6 +642,8 @@ public partial class MainWindow : Window
         SavingBar.IsVisible = true;
         SavingProgress.Value = 0;
         OnPlayerChanged();
+        // Deleting waits for saving: a clip that is being read must not disappear.
+        _deleteWindow?.Refresh();
         var files = new List<string>();
         string? report = null;
         SaveResult result = new(files, null, null, false);
@@ -666,6 +673,7 @@ public partial class MainWindow : Window
             SavingBar.IsVisible = false;
             OnPlayerChanged();
             BuildCalendar();
+            _deleteWindow?.SavedChanged();
         }
         var all = new SaveResult(files, report, result.Error, result.Cancelled);
         if (showDone) await new SaveDoneWindow(all, requests[0].Folder).ShowDialog(this);
@@ -673,6 +681,49 @@ public partial class MainWindow : Window
     }
 
     private void OnCancelSaving(object? sender, RoutedEventArgs e) => _saving?.Cancel();
+
+    // ---------------------------------------------------------------- deleting from the card
+
+    private void OnDeleteFromCard(object? sender, RoutedEventArgs e) => OpenDelete(null);
+    private void OnDeleteFromDay(object? sender, RoutedEventArgs e) => OpenDelete(_player?.Day?.Date);
+
+    /// <summary>
+    /// Opens the Delete window, or brings it forward when it is open already. With a day, that day's trips are
+    /// shown; nothing is ticked. The player stays usable beside it, so a day can be looked at before it is deleted.
+    /// </summary>
+    public DeleteWindow? OpenDelete(DateOnly? day)
+    {
+        if (_index is not { } index) return null;
+        if (_deleteWindow is { } open)
+        {
+            if (day is { } date) open.OpenDay(date);
+            open.Activate();
+            return open;
+        }
+        var window = new DeleteWindow(this, index.Card.Root, day);
+        window.Closed += (_, _) => _deleteWindow = null;
+        _deleteWindow = window;
+        window.Show(this);
+        return window;
+    }
+
+    /// <summary>The Delete window is about to delete: the player lets go of its clip and waits.</summary>
+    public void BeforeDelete()
+    {
+        _dayBeforeDelete = _player?.Day?.Date;
+        _player?.Unload();
+        VideoImage.Source = null;
+        PlayerPanel.IsEnabled = HeaderButtons.IsEnabled = false;
+    }
+
+    /// <summary>Deleting has ended: the card is read again and the day that was shown comes back, if it still has clips.</summary>
+    public void AfterDelete()
+    {
+        PlayerPanel.IsEnabled = HeaderButtons.IsEnabled = true;
+        OpenCard(AppState.Settings.CardFolder);
+        if (_dayBeforeDelete is { } day && _index?.Has(day) == true && PlayerPanel.IsVisible) ShowDay(day, play: false);
+        _dayBeforeDelete = null;
+    }
 
     // ---------------------------------------------------------------- windows
 

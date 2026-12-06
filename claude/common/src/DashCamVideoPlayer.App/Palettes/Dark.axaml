@@ -51,4 +51,11 @@
   <SolidColorBrush x:Key="Dc.EmergencyBg" Color="#431407" />
   <SolidColorBrush x:Key="Dc.EmergencyText" Color="#FDBA74" />
   <SolidColorBrush x:Key="Dc.Good" Color="#86EFAC" />
+  <SolidColorBrush x:Key="Dc.Delete" Color="#F97066" />
+  <SolidColorBrush x:Key="Dc.DeleteHover" Color="#FDA29B" />
+  <SolidColorBrush x:Key="Dc.OnDelete" Color="#1B1B1B" />
+  <SolidColorBrush x:Key="Dc.DeleteBg" Color="#3B1512" />
+  <SolidColorBrush x:Key="Dc.DeleteText" Color="#FECDCA" />
+  <SolidColorBrush x:Key="Dc.DeleteBorder" Color="#B42318" />
+  <SolidColorBrush x:Key="Dc.TickedBg" Color="#16314F" />
 </ResourceDictionary>

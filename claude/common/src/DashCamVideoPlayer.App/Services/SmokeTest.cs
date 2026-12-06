@@ -198,6 +198,21 @@ public static class SmokeTest
             Check(window, "Player (dark, large)", failures);
             Expect(window.VideoFits, "Player (dark, large): the video covers the timeline or has no room");
             Save(window, Path.Combine(dir, "11-player-dark-large.png"));
+            var darkDelete = window.OpenDelete(day) ?? throw new InvalidOperationException("The Delete window did not open.");
+            await Settle();
+            darkDelete.PickOdd();
+            await Settle();
+            Check(darkDelete, "Delete (dark, large)", failures);
+            Save(darkDelete, Path.Combine(dir, "18-delete-dark-large.png"));
+            var darkCheck = new DeleteCheckWindow(card, darkDelete.Plan, darkDelete.Options);
+            darkCheck.Show();
+            await Settle();
+            Check(darkCheck, "Delete check (dark, large)", failures);
+            Save(darkCheck, Path.Combine(dir, "19-delete-check-dark-large.png"));
+            darkCheck.Close();
+            darkDelete.Close();
+            await Settle();
+            Expect(window.DeleteWindowOpen is null, "Delete: closing the window should let a new one open");
             settings.ChooseLook("Dark", "Normal");
             await Settle();
             Save(window, Path.Combine(dir, "12-player-dark.png"));
@@ -228,6 +243,9 @@ public static class SmokeTest
             Save(window, Path.Combine(dir, "16-player-update-found.png"));
             window.UpdateText = null;
 
+            // ---- Delete from card: only on the test's own sample card
+            await DeleteFromCard(window, dir, card, day, saveFolder, failures, log);
+
             // ---- The folder goes missing
             player.TogglePlay();
             window.OpenCard(Path.Combine(dir, "no-such-folder"));
@@ -235,7 +253,7 @@ public static class SmokeTest
             Expect(window.StartShown, "Missing folder: the start screen should show");
             Check(window, "Start (missing folder)", failures);
             Save(window, Path.Combine(dir, "17-start-missing-folder.png"));
-            log.AppendLine("Windows: start, player, save, saved, settings, info, update and downgrade opened and checked in both colours");
+            log.AppendLine("Windows: start, player, save, saved, settings, info, update, downgrade and delete opened and checked in both colours");
         }
         catch (Exception e)
         {
@@ -247,8 +265,92 @@ public static class SmokeTest
         return failures.Count == 0 ? 0 : 1;
     }
 
-    /// <summary>The number of files MakeCardAsync writes.</summary>
-    private const int CardFiles = 6 * 2 + 5 + 3 + 3;
+    /// <summary>
+    /// The Delete window on the sample card: quick picks, the check step, a deletion with a copy first and one
+    /// without, and what must still be there afterwards (emergency clips, the camera's own files, the other days).
+    /// </summary>
+    private static async Task DeleteFromCard(MainWindow window, string dir, string card, DateOnly day, string saveFolder, List<string> failures, StringBuilder log)
+    {
+        void Expect(bool ok, string what) { if (!ok) failures.Add(what); }
+        int OnCard() => Directory.GetFiles(card, "*", SearchOption.AllDirectories).Length;
+        var dayBefore = day.AddDays(-1);
+        var odd = new DateOnly(2024, 4, 3);
+
+        Expect(window.DeleteButtonsShown, "Delete: the header button and the day panel button should show with the player");
+        Expect(OnCard() == CardFiles, $"Delete: the card should still hold {CardFiles} files before deleting, it holds {OnCard()}");
+        var delete = window.OpenDelete(day) ?? throw new InvalidOperationException("The Delete window did not open.");
+        await Settle();
+        Expect(ReferenceEquals(window.OpenDelete(null), delete), "Delete: a second press should bring the same window forward");
+        Expect(delete.List.Days.Select(d => d.Date).SequenceEqual(new[] { day, dayBefore, odd }), "Delete: the list should hold the three days, newest first");
+        Expect(!delete.CanCheck && delete.SummaryShown.StartsWith("Nothing is ticked"), "Delete: with nothing ticked the way on must be closed");
+        Check(delete, "Delete", failures);
+        Save(delete, Path.Combine(dir, "20-delete.png"));
+
+        // Quick picks tick rows; "older than" leaves the odd date to its own quick pick.
+        delete.Today = day.AddDays(1);
+        Expect(delete.PickOlderThan(1) && delete.List.IsDayTicked(dayBefore) && !delete.List.IsDayTicked(day) && !delete.List.IsDayTicked(odd),
+            "Delete: Older than 1 day should tick only the day before");
+        delete.PickOdd();
+        Expect(delete.List.IsDayTicked(odd), "Delete: Odd dates should tick the odd day");
+        var plan = delete.Plan;
+        Expect(plan is { Clips: 2, Pictures: 0, Items.Count: 6 } && delete.CanCheck, $"Delete: two clips in six files should be ticked, the plan has {plan.Clips} clips in {plan.Items.Count} files");
+        await Settle();
+        Check(delete, "Delete (ticked)", failures);
+        Save(delete, Path.Combine(dir, "21-delete-ticked.png"));
+
+        // The check step: locked until the tick, and a copy folder on the card is refused.
+        var check = new DeleteCheckWindow(card, plan, delete.Options);
+        check.Show();
+        await Settle();
+        Expect(!check.CanDelete && check.ActionText == "Delete 2 clips", $"Delete check: the button should read \"Delete 2 clips\" and be locked, it reads \"{check.ActionText}\"");
+        Expect(check.KeptShown.Contains("every emergency clip") && check.KeptShown.Contains("the camera's own files"), "Delete check: it should say what is kept");
+        check.Choose(know: true, copy: true, folder: Path.Combine(card, "copy"));
+        Expect(!check.CanDelete && check.Problem.Contains("on the card"), "Delete check: a copy folder on the card must be refused");
+        var copyFolder = Path.Combine(dir, "before-deleting");
+        check.Choose(know: true, copy: true, folder: copyFolder);
+        Expect(check.CanDelete, "Delete check: with the tick and a folder on the computer the button should work. " + check.Problem);
+        await Settle();
+        Check(check, "Delete check", failures);
+        Save(check, Path.Combine(dir, "22-delete-check.png"));
+        check.Close();
+        Expect(OnCard() == CardFiles, "Delete: nothing may be deleted before the check step is confirmed");
+
+        // Deleting with a copy first.
+        var first = await delete.RunDeleteAsync(copyFolder);
+        await Settle();
+        Expect(first is { Complete: true, Deleted.Count: 6, Copied: 6 }, $"Delete: six files should be copied and deleted, {first?.Deleted.Count} were deleted and {first?.Copied} copied");
+        Expect(OnCard() == CardFiles - 6, $"Delete: the card should hold {CardFiles - 6} files, it holds {OnCard()}");
+        Expect(Directory.Exists(copyFolder) && Directory.GetFiles(copyFolder, "*.mp4", SearchOption.AllDirectories).Length == 6, "Delete: the six copies are not in the copy folder");
+        Expect(first?.ListFile is { } list && File.Exists(list) && Path.GetFullPath(list).StartsWith(Path.GetFullPath(saveFolder), StringComparison.Ordinal) && File.ReadAllText(list).Contains("Deleted: 6 of 6 files"),
+            "Delete: the list of what was deleted is missing, incomplete or outside the test's own folder");
+        Expect(delete.DoneShown && delete.DoneHeadingShown == "2 clips deleted", $"Delete: the Done step should read \"2 clips deleted\", it reads \"{delete.DoneHeadingShown}\"");
+        Expect(!window.StartShown && window.Index is { Days.Count: 1 } && window.Player?.Day?.Date == day, "Delete: the player should show the remaining day again after deleting");
+        Check(delete, "Delete (done)", failures);
+        Save(delete, Path.Combine(dir, "23-delete-done.png"));
+
+        // A whole day with its event pictures: the emergency clip, the timelapse picture and the camera's own files stay.
+        delete.ShowList();
+        delete.SetOptions(new DeleteOptions(Events: true));
+        delete.TickDay(day, true);
+        plan = delete.Plan;
+        Expect(plan is { Clips: 5, Pictures: 2, KeptEmergencyClips: 1, Items.Count: 16 }, $"Delete: the day should give 5 clips, 2 pictures and 16 files with 1 emergency clip kept; it gives {plan.Clips}, {plan.Pictures}, {plan.Items.Count} and {plan.KeptEmergencyClips}");
+        var second = await delete.RunDeleteAsync(null);
+        await Settle();
+        Expect(second is { Complete: true, Deleted.Count: 16, Copied: 0 }, $"Delete: sixteen files should be deleted, {second?.Deleted.Count} were. " + second?.Failures.FirstOrDefault()?.Reason);
+        Expect(Directory.GetFiles(Path.Combine(card, "Emergency"), "*.mp4", SearchOption.AllDirectories).Length == 3, "Delete: the emergency clip must stay");
+        Expect(Directory.GetFiles(card, "*.bin", SearchOption.AllDirectories).Length == 2, "Delete: the camera's own files must stay");
+        Expect(Directory.GetFiles(Path.Combine(card, "Timelapse"), "*.jpeg", SearchOption.AllDirectories).Length == 1, "Delete: the timelapse picture must stay, its kind was not ticked");
+        Expect(Directory.GetFiles(Path.Combine(card, "Event"), "*.jpeg", SearchOption.AllDirectories).Length == 0, "Delete: the event pictures should be gone");
+        Expect(OnCard() == 3 + 2 + 1, $"Delete: six files should be left on the card, there are {OnCard()}");
+        Expect(Directory.Exists(Path.Combine(card, "Rec", "Front", day.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture))), "Delete: folders must be left in place");
+        Expect(window.Player?.Day is { Moments.Count: 1 } left && left.Moments[0].IsEmergency, "Delete: the player should show the day with only its emergency clip");
+        delete.Close();
+        await Settle();
+        log.AppendLine("Delete: quick picks, check step, 6 files copied and deleted, then 16 deleted; emergency clip, timelapse picture and the camera's own files kept");
+    }
+
+    /// <summary>The number of files MakeCardAsync writes: the clips, then two event pictures, a timelapse picture and two files of the camera's own.</summary>
+    private const int CardFiles = 6 * 2 + 5 + 3 + 3 + 2 + 1 + 2;
 
     /// <summary>
     /// A card like the real one, with 4-second clips: on the given day a drive of four clips (the third an emergency
@@ -292,6 +394,20 @@ public static class SmokeTest
         Minute(second.AddSeconds(ClipSeconds), withRear: false);
         Minute(day.AddDays(-1).ToDateTime(new TimeOnly(17, 25)));
         Minute(new DateTime(2024, 4, 3, 21, 17, 0));
+
+        // Pictures, and files the camera keeps for itself. The Delete window must never remove the *.bin files.
+        void Small(string path)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, new byte[2048]);
+        }
+        var folder = day.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
+        var ms = new DateTimeOffset(first, TimeZoneInfo.Local.GetUtcOffset(first)).ToUnixTimeMilliseconds() + 1500;
+        Small(Path.Combine(card, "Event", "Front", folder, $"EVENT_01_{ms}.jpeg"));
+        Small(Path.Combine(card, "Event", "Rear", folder, $"EVENT_01_{ms}.jpeg"));
+        Small(Path.Combine(card, "Event", "Front", folder, folder + "_EVENT.bin"));
+        Small(Path.Combine(card, "Timelapse", "Front", folder, "DRIVE_MODE", "1", $"timelapse_{ms + 2000}.jpeg"));
+        Small(Path.Combine(card, "rootTableMain.bin"));
         Directory.Delete(work, recursive: true);
     }
 

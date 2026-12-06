@@ -22,13 +22,15 @@
           <TextBlock x:Name="FolderLabel" Classes="sub" FontSize="12" MaxWidth="420" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <!-- The buttons wrap onto a second line when the window is narrow or the text is large. -->
-        <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <WrapPanel x:Name="HeaderButtons" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
           <!-- Shown only when a newer version was found on GitHub -->
           <Button x:Name="UpdateButton" Classes="primary" Height="34" Padding="14,0" Margin="8,2,0,2" IsVisible="False" Click="OnUpdate">
             <TextBlock x:Name="UpdateLabel" VerticalAlignment="Center" />
           </Button>
           <Button x:Name="ChangeFolderButton" Classes="secondary" Height="34" Padding="12,0" Margin="8,2,0,2" Click="OnChangeFolder"><TextBlock Text="Change folder" /></Button>
           <Button x:Name="SavedButton" Classes="secondary" Height="34" Padding="12,0" Margin="8,2,0,2" Click="OnSavedVideos"><TextBlock Text="Saved videos" /></Button>
+          <!-- The only way to delete anything from the card: it opens the Delete window -->
+          <Button x:Name="DeleteButton" Classes="secondary delete" Height="34" Padding="12,0" Margin="8,2,0,2" Click="OnDeleteFromCard"><TextBlock Text="Delete from card" /></Button>
           <Button Classes="secondary" Height="34" Padding="12,0" Margin="8,2,0,2" Click="OnInfo" ToolTip.Tip="Info (F1)"><TextBlock Text="Info" /></Button>
           <Button Classes="secondary" Height="34" Padding="12,0" Margin="8,2,0,2" Click="OnSettings"><TextBlock Text="Settings" /></Button>
         </WrapPanel>
@@ -73,7 +75,7 @@
                 <Button Grid.Column="2" Classes="secondary" Height="34" Padding="12,0" Click="OnStartBrowse"><TextBlock Text="Choose another folder" /></Button>
               </Grid>
               <UniformGrid x:Name="StartFacts" Rows="1" />
-              <TextBlock Classes="sub" TextWrapping="Wrap" Text="The app only reads the card. It never changes, moves or deletes a clip." />
+              <TextBlock Classes="sub" TextWrapping="Wrap" Text="Playing and saving only read the card. Nothing is deleted unless you use Delete from card and finish its check step." />
               <StackPanel Orientation="Horizontal" Spacing="10">
                 <Button x:Name="OpenPlayerButton" Classes="primary" Height="40" Padding="22,0" Click="OnOpenPlayer"><TextBlock Text="Open the player" /></Button>
                 <Button Classes="secondary" Height="40" Padding="14,0" Click="OnScanAgain"><TextBlock Text="Scan again" /></Button>
@@ -117,6 +119,12 @@
                 <TextBlock x:Name="EmergencyLabel" FontWeight="SemiBold" Margin="0,4,0,0" Foreground="{DynamicResource Dc.EmergencyText}" />
                 <WrapPanel x:Name="EmergencyButtons" />
                 <TextBlock x:Name="EmergencyHint" Classes="sub" TextWrapping="Wrap" Text="Emergency clips play in their place inside the trip. Clips recorded back to back share one button." />
+                <Border BorderBrush="{DynamicResource Pg.Divider}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,4,0,0">
+                  <StackPanel Spacing="4">
+                    <Button x:Name="DeleteDayButton" Classes="secondary delete" Height="36" Padding="12,0" HorizontalAlignment="Left" Click="OnDeleteFromDay"><TextBlock Text="Delete from this day…" /></Button>
+                    <TextBlock Classes="sub" TextWrapping="Wrap" Text="Opens the Delete window with this day open and nothing ticked." />
+                  </StackPanel>
+                </Border>
               </StackPanel>
             </Border>
           </StackPanel>
