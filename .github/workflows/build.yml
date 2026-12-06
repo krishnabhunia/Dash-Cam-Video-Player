@@ -56,10 +56,23 @@ jobs:
       DOTNET_NOLOGO: '1'
       HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      # This repository uses Git's SHA-256 format. actions/checkout starts a SHA-1 repository and then cannot
+      # fetch ("mismatched algorithms: client sha1; server sha256"), so the checkout is done by hand.
+      - name: Check out
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --quiet --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\r\n')"
+          echo "::add-mask::$auth"
+          git config --local "http.https://github.com/.extraheader" "AUTHORIZATION: basic $auth"
+          git config --local core.autocrlf false
+          git fetch --quiet --tags --force --prune origin "+refs/heads/*:refs/remotes/origin/*"
+          git fetch --quiet origin "$HEAD_SHA"
+          git checkout --quiet --force --detach "$HEAD_SHA"
+          echo "::notice title=Check out::$(git log -1 --format='%h %s')"
 
       - name: Test the release scripts
         shell: bash
