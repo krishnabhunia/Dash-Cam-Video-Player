@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- This repository uses Git's SHA-256 format; the SDK's Source Link step only understands SHA-1 commit names. -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+</Project>
