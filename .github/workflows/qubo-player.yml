@@ -1,12 +1,11 @@
-# Inactive example. This repository keeps every Qubo D-r1 change under chatgpt/.
 name: Qubo Player Windows
 on:
   pull_request:
     branches: [main]
-    paths: ['chatgpt/**']
+    paths: ['chatgpt/**', '.github/workflows/qubo-player.yml']
   push:
     branches: [main]
-    paths: ['chatgpt/**']
+    paths: ['chatgpt/**', '.github/workflows/qubo-player.yml']
 permissions:
   contents: read
 concurrency:
@@ -46,6 +45,15 @@ jobs:
           dotnet run -c Release --project chatgpt/Media/Tests/Qubo.Media.Tests.csproj -- "$bin/ffmpeg.exe" "$bin/ffprobe.exe"
       - name: Test the player
         run: node --test chatgpt/ui/tests/timeline.test.mjs
+      - name: Locate the Windows installer compiler
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path -LiteralPath $compiler)) {
+            choco install innosetup --version=6.5.4 -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          "ISCC=$((Get-Item -LiteralPath $compiler).FullName)" >> $env:GITHUB_ENV
       - name: Build and verify the Windows package
         env:
           VERSION: ${{ steps.plan.outputs.version }}
@@ -69,6 +77,7 @@ jobs:
         with:
           name: Qubo_Player_${{ needs.windows.outputs.version }}.zip
           path: package
+          skip-decompress: true
       - name: Publish tested package for this revision
         shell: bash
         env:
