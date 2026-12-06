@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>DashCamVideoPlayer</AssemblyName>
+    <RootNamespace>DashCamVideoPlayer.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Product>Dash Cam Video Player</Product>
+    <Company>Krishna Bhunia</Company>
+    <AssemblyTitle>Dash Cam Video Player</AssemblyTitle>
+    <!-- The pipeline passes -p:DcvVersion=x.y.z or x.y.z-betaNNN. A local build is 0.0.0. -->
+    <DcvVersion Condition="'$(DcvVersion)' == ''">0.0.0</DcvVersion>
+    <Version>$(DcvVersion)</Version>
+    <InformationalVersion>$(DcvVersion)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!-- One self-contained file when publishing for a platform (dotnet publish -r win-x64). -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- VLC's plug-ins and FFmpeg are ordinary files: they travel inside the one .exe and are unpacked when it starts. -->
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="SourcePr" Value="$(DcvSourcePr)" />
+    <AssemblyMetadata Include="SourceCommit" Value="$(DcvSourceCommit)" />
+    <AssemblyMetadata Include="BuildTimeUtc" Value="$(DcvBuildTimeUtc)" />
+    <AssemblyMetadata Include="ReleaseTag" Value="$(DcvReleaseTag)" />
+  </ItemGroup>
+
+  <!-- FFmpeg joins clips into one file. The pipeline downloads it to windows/ffmpeg before publishing. -->
+  <ItemGroup Condition="Exists('..\..\..\windows\ffmpeg\ffmpeg.exe')">
+    <Content Include="..\..\..\windows\ffmpeg\ffmpeg.exe" Link="ffmpeg.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+    <!-- Shown in the Info window: What's implemented and What's new. -->
+    <EmbeddedResource Include="..\..\..\docs\FEATURES.md" LogicalName="FEATURES.md" Link="Docs\FEATURES.md" />
+    <EmbeddedResource Include="..\..\..\docs\CHANGELOG.md" LogicalName="CHANGELOG.md" Link="Docs\CHANGELOG.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <!-- VLC plays the clips. The Windows package carries VLC itself; on other systems the installed VLC is used. -->
+    <PackageReference Include="LibVLCSharp" Version="3.10.2" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" Condition="'$(RuntimeIdentifier)' == 'win-x64' Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DashCamVideoPlayer.Core\DashCamVideoPlayer.Core.csproj" />
+  </ItemGroup>
+</Project>
