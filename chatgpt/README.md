@@ -1,1 +1,1 @@
-All commits by ChatGPT
+All commits by ChatGPT only in this folder.
