@@ -31,6 +31,15 @@ public sealed record AppSettings
     public bool SaveChapters { get; init; } = true;
     public bool SaveReport { get; init; } = true;
 
+    /// <summary>The numbers last used in the Delete window's quick picks.</summary>
+    public int DeleteOlderThanDays { get; init; } = 30;
+    public int DeleteKeepNewestDays { get; init; } = 7;
+    public int DeleteFreeGigabytes { get; init; } = 20;
+    /// <summary>"Copy these clips to the computer first" in the Delete window's check step.</summary>
+    public bool DeleteCopyFirst { get; init; }
+    /// <summary>Where that copy goes. Null means a "Before deleting" folder next to the saved videos.</summary>
+    public string? DeleteCopyFolder { get; init; }
+
     /// <summary>One of <see cref="Themes"/>.</summary>
     public string Theme { get; init; } = "Light";
     /// <summary>One of <see cref="TextSizes"/>.</summary>
@@ -62,6 +71,10 @@ public sealed record AppSettings
         TripBreakMinutes = Math.Clamp(TripBreakMinutes, SmallestTripBreak, LargestTripBreak),
         SaveQuality = Enum.IsDefined(SaveQuality) ? SaveQuality : SaveQuality.Full,
         SaveEmergency = Enum.IsDefined(SaveEmergency) ? SaveEmergency : EmergencyMode.InPlace,
+        DeleteOlderThanDays = Math.Clamp(DeleteOlderThanDays, 0, 3650),
+        DeleteKeepNewestDays = Math.Clamp(DeleteKeepNewestDays, 0, 3650),
+        DeleteFreeGigabytes = Math.Clamp(DeleteFreeGigabytes, 1, 2000),
+        DeleteCopyFolder = string.IsNullOrWhiteSpace(DeleteCopyFolder) ? null : DeleteCopyFolder.Trim(),
         Theme = Themes.Contains(Theme) ? Theme : "Light",
         TextSize = TextSizes.Contains(TextSize) ? TextSize : "Normal",
         Windows = Windows?.Where(w => !string.IsNullOrEmpty(w.Key) && w.Value is not null).Take(MaxWindows)
