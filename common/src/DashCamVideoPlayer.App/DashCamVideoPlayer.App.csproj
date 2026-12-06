@@ -31,6 +31,8 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <!-- VLC's plug-ins and FFmpeg are ordinary files: they travel inside the one .exe and are unpacked when it starts. -->
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <!-- NETSDK1244 advises against that switch; here it is needed, because VLC loads its plug-ins from real files. -->
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);NETSDK1244</MSBuildWarningsAsMessages>
   </PropertyGroup>
 
   <ItemGroup>
