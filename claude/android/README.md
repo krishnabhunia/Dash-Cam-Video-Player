@@ -12,7 +12,7 @@ Template only: nothing here is built or tested yet. An Android app would share `
 | 4 | Finding the recordings | Android's folder picker (Storage Access Framework). The card sits in a USB card reader, or the QUBO folder is copied to the phone. `CardScanner` needs a variant that reads through that picker instead of plain paths. |
 | 5 | Saving as one file | There is no command-line FFmpeg on Android. Either add an FFmpeg library, or leave saving out of the first Android version. |
 | 6 | Package | `dotnet publish -f net10.0-android -c Release` gives a signed `.apk`, named `DashCamVideoPlayer_<version>.apk`. It needs a signing key kept in the repository's secrets. |
-| 7 | Pipeline | Add the Android build to `.github/workflows/build.yml` and pass the `.apk` to `release.py package --apk`; the ZIP already has the `Android/` folder |
+| 7 | Pipeline | Add the Android build to `.github/workflows/claude-build.yml` and pass the `.apk` to `release.py package --apk`; the ZIP already has the `Android/` folder |
 | 8 | Updates | None inside the app: Android APKs do not update themselves under the house rules |
 
 ## Open questions for later

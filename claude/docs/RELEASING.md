@@ -28,7 +28,7 @@ The first release is `1.0.0`.
 
 ## The pipeline
 
-One workflow, `.github/workflows/build.yml`, does all of this on every pull request and on every push to `main`:
+One workflow, `.github/workflows/claude-build.yml`, does all of this on every pull request and on every push to `main` that changes the `claude/` folder. It works inside `claude/`, and only commits that touch `claude/` count towards the version:
 
 1. Tests the release scripts.
 2. Works out the version.

@@ -13,7 +13,7 @@ The repository is laid out so Windows, macOS and Android share as much as possib
 | The windows | `common/src/DashCamVideoPlayer.App` (Avalonia) | Windows, macOS; Android reuses the views in a phone layout |
 | Playing with VLC (`VlcEngine`) | `common/src/DashCamVideoPlayer.App` | Windows, macOS, Android: VLC hands over plain pixels, so no platform window is needed |
 | Unit tests | `common/tests` | All |
-| Version numbers, ZIP layout, releases | `common/scripts/release.py`, `.github/workflows/build.yml` | All: one workflow, one ZIP |
+| Version numbers, ZIP layout, releases | `common/scripts/release.py`, `.github/workflows/claude-build.yml` | All: one workflow, one ZIP |
 
 ## What each platform adds
 

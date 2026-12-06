@@ -1,5 +1,6 @@
-# Notes for anyone (person or AI) changing this repository
+# Notes for anyone (person or AI) changing this app
 
+- Everything of Claude's Dash Cam Video Player lives in this `claude/` folder, and Claude commits only here. The single file outside it is `.github/workflows/claude-build.yml`, because GitHub runs workflows only from `.github/workflows` at the top of the repository. The `chatgpt/` folder belongs to another build of the app: never change it. Run every command below from inside `claude/`; all paths in these notes start there.
 - Layout: `docs/`, `windows/`, `macOS/`, `android/` and `common/` (with `src/`, `tests/`, `scripts/`). Shared code goes in `common/`, platform-only code in its platform folder. `docs/PLATFORMS.md` says what each platform still needs.
 - Stack: C#, .NET 10, Avalonia 12, VLC (LibVLCSharp) for playing, FFmpeg (a separate program) for joining. Everything testable without a window is in `DashCamVideoPlayer.Core`.
 - Versions are worked out by `common/scripts/release.py` from commit messages. Use Conventional Commits (`feat:`, `fix:`, …). Never hand-edit a version.

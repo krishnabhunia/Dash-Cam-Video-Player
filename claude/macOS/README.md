@@ -11,7 +11,7 @@ Template only: nothing here is built or tested yet. The Windows app's code in `c
 | 3 | Publish | `dotnet publish common/src/DashCamVideoPlayer.App -c Release -r osx-arm64` (and `osx-x64` for Intel Macs) |
 | 4 | App bundle | Copy the published files into `Dash Cam Video Player.app/Contents/MacOS`, with `Info.plist` from this folder in `Contents` and an `.icns` icon in `Contents/Resources` |
 | 5 | Disk image | `hdiutil create` a `.dmg` from the bundle, named `DashCamVideoPlayer_<version>.dmg` |
-| 6 | Pipeline | Add a `macos-latest` job to `.github/workflows/build.yml` and pass the `.dmg` to `release.py package --dmg`; the ZIP already has the `macOS/` folder |
+| 6 | Pipeline | Add a `macos-latest` job to `.github/workflows/claude-build.yml` and pass the `.dmg` to `release.py package --dmg`; the ZIP already has the `macOS/` folder |
 | 7 | Finding the card | Make `CardScanner.Detect` also look for `/Volumes/*/QUBO` |
 | 8 | Updates | Teach `UpdateService` to replace the app bundle instead of the `.exe` |
 | 9 | Signing | Without an Apple Developer ID the app is unsigned, and macOS asks before the first run |

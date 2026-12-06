@@ -55,11 +55,3 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
-
-# Build outputs of this repository
-out/
-dist/
-release-plan.json
-# FFmpeg is downloaded here by the pipeline and packed into the app
-windows/ffmpeg/
-__pycache__/

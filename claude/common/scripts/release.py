@@ -186,11 +186,11 @@ def cmd_plan(args: argparse.Namespace) -> None:
         pull = event.get("pull_request", {})
         pr_number = pull.get("number")
         base_sha = pull.get("base", {}).get("sha", "")
-        messages = [pull.get("title", ""), run("git", "log", "--format=%B", f"{base_sha}..{args.head}")]
+        messages = [pull.get("title", ""), run("git", "log", "--format=%B", f"{base_sha}..{args.head}", "--", ".")]
     else:
         stable = sorted((t for t in tags if STABLE.match(t)), key=lambda t: tuple(int(n) for n in STABLE.match(t).groups()))
         span = f"{stable[-1]}..{args.head}" if stable else args.head
-        messages = [run("git", "log", "--format=%B", span)]
+        messages = [run("git", "log", "--format=%B", span, "--", ".")]
 
     plan = make_plan(args.event_name, args.ref, args.head, pr_number, messages, tags)
     if plan["reserve"] and args.reserve:
@@ -210,7 +210,7 @@ def cmd_features(args: argparse.Namespace) -> None:
         raise ReleaseError(f"{FEATURES} lists only {len(bullets)} features.")
     plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
     if plan["channel"] == "beta" and plan["kind"] in ("minor", "major") and args.base_sha:
-        changed = run("git", "diff", "--name-only", f"{args.base_sha}...{args.head_sha}").splitlines()
+        changed = run("git", "diff", "--name-only", "--relative", f"{args.base_sha}...{args.head_sha}").splitlines()
         if FEATURES not in changed:
             raise ReleaseError(f"This pull request adds a feature but does not update {FEATURES}.")
     print(f"{FEATURES}: {len(bullets)} features listed")
