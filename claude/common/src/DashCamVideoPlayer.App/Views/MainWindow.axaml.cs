@@ -649,8 +649,11 @@ public partial class MainWindow : Window
         PaneB.IsVisible = both;
         PaneALabel.IsVisible = both;
         LayoutButton.IsVisible = SwapButton.IsVisible = both;
-        LayoutLabel.Text = settings.BothLayout == BothLayout.Halves ? "Layout: equal halves" : "Layout: large and small";
-        SwapLabel.Text = settings.BothLayout == BothLayout.Halves ? "Swap left and right" : "Swap large and small";
+        // Short names keep the whole row on one line; the tips say what each button does now.
+        ToolTip.SetTip(LayoutButton, settings.BothLayout == BothLayout.Halves
+            ? "Now two equal halves. Change to one large picture and one small (L)"
+            : "Now one large picture and one small. Change to two equal halves (L)");
+        ToolTip.SetTip(SwapButton, settings.BothLayout == BothLayout.Halves ? "Swap left and right (S)" : "Swap large and small (S)");
 
         static void Fill(Border pane, int column, int span, Thickness margin)
         {

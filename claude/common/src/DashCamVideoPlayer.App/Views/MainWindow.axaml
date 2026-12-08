@@ -140,8 +140,8 @@
                 <Button x:Name="RearButton" Classes="filter" Height="40" Padding="20,0" Margin="0,0,6,6" Click="OnRear" ToolTip.Tip="Rear camera (R)"><TextBlock Text="Rear" /></Button>
                 <Button x:Name="BothButton" Classes="filter" Height="40" Padding="20,0" Margin="0,0,16,6" Click="OnBoth" ToolTip.Tip="Both cameras together (B)"><TextBlock Text="Both" /></Button>
                 <!-- Only with Both -->
-                <Button x:Name="LayoutButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,6,6" IsVisible="False" Click="OnLayout" ToolTip.Tip="Change how the two pictures are placed (L)"><TextBlock x:Name="LayoutLabel" /></Button>
-                <Button x:Name="SwapButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,16,6" IsVisible="False" Click="OnSwap" ToolTip.Tip="Swap the two pictures (S)"><TextBlock x:Name="SwapLabel" Text="Swap" /></Button>
+                <Button x:Name="LayoutButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,6,6" IsVisible="False" Click="OnLayout" AutomationProperties.Name="Change the layout of both cameras"><TextBlock Text="Layout" /></Button>
+                <Button x:Name="SwapButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,16,6" IsVisible="False" Click="OnSwap" AutomationProperties.Name="Swap the two pictures"><TextBlock Text="Swap" /></Button>
                 <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
                   <TextBlock Text="Sound" VerticalAlignment="Center" Margin="0,0,6,0" />
                   <Button x:Name="SoundFrontButton" Classes="filter" Height="40" Padding="14,0" Margin="0,0,6,0" Click="OnSoundFront" AutomationProperties.Name="Sound of the front camera"><TextBlock Text="Front" /></Button>
