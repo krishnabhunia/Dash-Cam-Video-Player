@@ -592,6 +592,17 @@ public class Mp4ReaderTests
     }
 
     [Fact]
+    public void A_sound_track_is_noticed()
+    {
+        Assert.True(Mp4Reader.Read(Clip(1800, 3000)).HasSound);
+        var silent = new MemoryStream(Box("ftyp", new byte[8])
+            .Concat(Box("moov", Box("mvhd", U32(0, 0, 0, 1000, 60000)), Track("vide", 90000, 1500, 3600))).ToArray());
+        var info = Mp4Reader.Read(silent);
+        Assert.False(info.HasSound);
+        Assert.Equal(1500, info.VideoFrames);
+    }
+
+    [Fact]
     public void A_file_that_is_not_a_video_is_refused()
     {
         Assert.Throws<InvalidDataException>(() => Mp4Reader.Read(new MemoryStream(new byte[200])));

@@ -12,7 +12,8 @@ namespace DashCamVideoPlayer.App.Services;
 /// <summary>
 /// Plays one clip with VLC. VLC hands every picture to this class as plain pixels, which are copied into a
 /// bitmap the window shows; that way the same code runs on Windows, macOS and Android, and text can be drawn
-/// over the video. All events are raised on the window's thread.
+/// over the video. All events are raised on the window's thread. With both cameras on screen there are two of
+/// these, one per picture.
 /// </summary>
 public sealed class VlcEngine : IPlayerEngine
 {
@@ -43,6 +44,7 @@ public sealed class VlcEngine : IPlayerEngine
     private bool _shownSinceOpen;
     private int _session;
     private bool _disposed;
+    private bool _sound = true;
 
     /// <summary>The newest picture, ready to show. Raised on the window's thread.</summary>
     public event Action<WriteableBitmap>? Frame;
@@ -79,11 +81,39 @@ public sealed class VlcEngine : IPlayerEngine
         return OperatingSystem.IsWindows() && Directory.Exists(folder) ? folder : null;
     }
 
+    /// <summary>False is Mute. VLC may forget this while no clip plays, so <see cref="EnsureSound"/> puts it back.</summary>
     public bool Sound
     {
-        get => !_player.Mute;
-        set => _player.Mute = !value;
+        get => _sound;
+        set
+        {
+            _sound = value;
+            _player.Mute = !value;
+        }
     }
+
+    /// <summary>
+    /// False opens the next clips without their sound track. With both cameras on screen only one engine may
+    /// have sound at all, so two sound tracks can never be heard together.
+    /// </summary>
+    public bool DecodeSound { get; set; } = true;
+
+    /// <summary>What <see cref="DecodeSound"/> was when the clip that is open now was opened.</summary>
+    public bool OpenedWithSound { get; private set; } = true;
+
+    /// <summary>Puts Mute back the way <see cref="Sound"/> says; called a few times a second, never from a VLC callback.</summary>
+    public void EnsureSound()
+    {
+        if (_disposed) return;
+        try
+        {
+            if (_player.Mute == _sound) _player.Mute = !_sound;
+        }
+        catch (Exception e) when (e is ObjectDisposedException or InvalidOperationException) { }
+    }
+
+    /// <summary>True once a picture of the open clip has been shown.</summary>
+    public bool HasPicture => _shownSinceOpen && _bitmap is not null;
 
     public double Position => Volatile.Read(ref _position);
 
@@ -105,6 +135,8 @@ public sealed class VlcEngine : IPlayerEngine
         _shownSinceOpen = false;
         using var media = new Media(_vlc, path, FromType.FromPath);
         if (startSeconds > 0.05) media.AddOption(string.Create(CultureInfo.InvariantCulture, $":start-time={startSeconds:0.###}"));
+        OpenedWithSound = DecodeSound;
+        if (!DecodeSound) media.AddOption(":no-audio");
         if (!_player.Play(media)) Raise(session, () => Failed?.Invoke("The clip could not be opened."));
         else _player.SetRate((float)_rate);
     }
@@ -221,6 +253,7 @@ public sealed class VlcEngine : IPlayerEngine
         {
             _shownSinceOpen = true;
             if (_wantPaused) _player.SetPause(true);
+            EnsureSound();
         }
         Frame?.Invoke(_bitmap!);
     }

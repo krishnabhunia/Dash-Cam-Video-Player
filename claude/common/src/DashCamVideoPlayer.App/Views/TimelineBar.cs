@@ -17,6 +17,7 @@ public sealed class TimelineBar : Control
     private double _now;
     private int _trip = -1;
     private bool _dragging;
+    private bool _thin;
 
     /// <summary>The user chose a time (Unix seconds).</summary>
     public event Action<long>? Chosen;
@@ -27,6 +28,27 @@ public sealed class TimelineBar : Control
         Cursor = new Cursor(StandardCursorType.Hand);
         Focusable = false;
     }
+
+    /// <summary>Drawn over the video (full screen): the line for the moment on screen is white instead of the text colour.</summary>
+    public bool OnDark { get; set; }
+
+    /// <summary>
+    /// A thin line that only shows how far the day has played, with the emergency marks on it. It stays on the
+    /// picture in full screen while the mouse is still, and cannot be clicked.
+    /// </summary>
+    public bool Thin
+    {
+        get => _thin;
+        set
+        {
+            _thin = value;
+            Height = value ? ThinHeight : 44;
+            IsHitTestVisible = !value;
+            InvalidateVisual();
+        }
+    }
+
+    public const double ThinHeight = 5;
 
     public void Show(DayTimeline? day, double nowUnix, int tripNumber)
     {
@@ -47,8 +69,27 @@ public sealed class TimelineBar : Control
     private IBrush Brush(string key, Color fallback) =>
         this.TryFindResource(key, ActualThemeVariant, out var value) && value is IBrush brush ? brush : new SolidColorBrush(fallback);
 
+    private void RenderThin(DrawingContext context)
+    {
+        var width = Bounds.Width;
+        var height = Bounds.Height;
+        context.DrawRectangle(new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)), null, new Rect(0, 0, width, height));
+        if (_day is not { IsEmpty: false } day || width <= 0) return;
+        double span = Math.Max(1, day.EndUnix - day.StartUnix);
+        double X(double unix) => Math.Clamp((unix - day.StartUnix) / span, 0, 1) * width;
+        context.DrawRectangle(Brushes.White, null, new Rect(0, 0, X(_now), height));
+        var emergency = Brush("Dc.Emergency", Colors.OrangeRed);
+        foreach (var e in day.Emergencies)
+            context.DrawRectangle(emergency, null, new Rect(Math.Clamp(X(e.StartUnix) - 2, 0, Math.Max(0, width - 4)), 0, 4, height));
+    }
+
     public override void Render(DrawingContext context)
     {
+        if (_thin)
+        {
+            RenderThin(context);
+            return;
+        }
         var width = Bounds.Width;
         var bar = new Rect(0, MarkHeight + 4, width, 22);
         context.DrawRectangle(Brush("Dc.Track", Colors.LightGray), null, new RoundedRect(bar, 4));
@@ -81,13 +122,13 @@ public sealed class TimelineBar : Control
         }
 
         var head = X(_now);
-        context.DrawRectangle(Brush("Pg.Text", Colors.Black), null, new Rect(Math.Clamp(head - 1.5, 0, width - 3), MarkHeight, 3, 30));
+        context.DrawRectangle(OnDark ? Brushes.White : Brush("Pg.Text", Colors.Black), null, new Rect(Math.Clamp(head - 1.5, 0, width - 3), MarkHeight, 3, 30));
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (_day is null) return;
+        if (_day is null || _thin) return;
         _dragging = true;
         e.Pointer.Capture(this);
         Chosen?.Invoke(TimeAt(e.GetPosition(this).X));

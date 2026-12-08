@@ -1,5 +1,15 @@
 # What's new
 
+## 1.2.0
+- New: Both shows the front and the rear camera together, side by side. It works for normal recordings and for emergency clips.
+- A second layout for Both: one large picture with the other small in a corner. Layout and Swap buttons change it, and Settings hold the choice.
+- New: Sound buttons Front, Rear and Mute. Only one camera is heard at a time.
+- New: full screen, with the Full screen button, F11 or a double-click on the video. Moving the mouse brings the controls, and they hide again by themselves.
+- While the mouse is still, full screen shows a small clock and a thin progress line, or nothing. Settings hold the choice.
+- New keys: B both, L layout, S swap, A sound front or rear, M mute, F11 full screen, Esc.
+- Save a picture saves one picture per camera when Both is on screen.
+- Playing and saving still only read the card.
+
 ## 1.1.0
 - New window: Delete from card. It is the one place where recordings are deleted from the memory card.
 - Quick picks tick days for you: older than a number of days, keep only the newest days, free up a number of GB, already saved as one file, and odd dates.

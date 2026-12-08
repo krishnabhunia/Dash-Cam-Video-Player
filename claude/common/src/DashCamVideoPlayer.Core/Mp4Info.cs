@@ -8,6 +8,9 @@ public sealed record FrameGap(double AtSeconds, double Seconds);
 /// <summary>What the app reads from a clip's own index, without decoding any video.</summary>
 public sealed record Mp4Info(double Seconds, int VideoFrames, IReadOnlyList<FrameGap> Gaps)
 {
+    /// <summary>True when the clip has a sound track.</summary>
+    public bool HasSound { get; init; }
+
     public double MissingSeconds => Gaps.Sum(g => g.Seconds);
 }
 
@@ -48,6 +51,17 @@ public static class Mp4Reader
         {
             var (scale, duration) = ScaleAndDuration(span.Slice(mvhd.Start, mvhd.Length));
             if (scale > 0) movieSeconds = duration / (double)scale;
+        }
+
+        var hasSound = false;
+        var each = 0;
+        while (FindFrom(span, "trak", each) is { } track)
+        {
+            each = track.Start + track.Length;
+            var inside = span.Slice(track.Start, track.Length);
+            if (Find(inside, "mdia") is not { } box) continue;
+            var body = inside.Slice(box.Start, box.Length);
+            if (Find(body, "hdlr") is { Length: >= 12 } handler && body.Slice(handler.Start + 8, 4).SequenceEqual("soun"u8)) hasSound = true;
         }
 
         var frames = 0;
@@ -97,7 +111,7 @@ public static class Mp4Reader
             videoSeconds = ticks / (double)scale;
             break;
         }
-        return new Mp4Info(Math.Max(movieSeconds, videoSeconds), frames, gaps);
+        return new Mp4Info(Math.Max(movieSeconds, videoSeconds), frames, gaps) { HasSound = hasSound };
     }
 
     private readonly record struct Box(int Start, int Length);

@@ -38,8 +38,8 @@
       <StackPanel Spacing="8">
         <TextBlock Classes="h" Text="Watching" />
         <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
-          <TextBlock Text="Start with camera" VerticalAlignment="Center" />
-          <ComboBox x:Name="CameraBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="Start with camera" />
+          <TextBlock Text="Start with" VerticalAlignment="Center" />
+          <ComboBox x:Name="CameraBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="Start with" />
           <TextBlock Grid.Row="1" Text="Picture" VerticalAlignment="Center" />
           <ComboBox x:Name="PictureBox" Grid.Row="1" Grid.Column="1" MinWidth="200" AutomationProperties.Name="Picture" />
           <TextBlock Grid.Row="2" Text="A new trip starts after a break of" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -50,8 +50,39 @@
           <TextBlock Grid.Row="3" Text="At the end of a trip" VerticalAlignment="Center" />
           <ComboBox x:Name="TripEndBox" Grid.Row="3" Grid.Column="1" MinWidth="200" AutomationProperties.Name="At the end of a trip" />
         </Grid>
-        <CheckBox x:Name="SoundCheck"><TextBlock Text="Play the sound of the recordings" /></CheckBox>
+        <CheckBox x:Name="SoundCheck"><TextBlock TextWrapping="Wrap" Text="Play the sound of the recordings (off is Mute)" /></CheckBox>
         <CheckBox x:Name="OddCheck"><TextBlock TextWrapping="Wrap" Text="Show days with odd dates (recorded before the camera clock was set)" /></CheckBox>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h" Text="Both cameras" />
+        <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+          <TextBlock Text="Layout" VerticalAlignment="Center" />
+          <ComboBox x:Name="BothLayoutBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="Layout of both cameras" />
+          <TextBlock Grid.Row="1" Text="On the left, or the large one" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <ComboBox x:Name="BothFirstBox" Grid.Row="1" Grid.Column="1" MinWidth="200" AutomationProperties.Name="The camera on the left, or the large one" />
+          <TextBlock Grid.Row="2" Text="Sound from" VerticalAlignment="Center" />
+          <ComboBox x:Name="SoundFromBox" Grid.Row="2" Grid.Column="1" MinWidth="200" AutomationProperties.Name="Sound from" />
+        </Grid>
+        <TextBlock Classes="sub" TextWrapping="Wrap" Text="Only one camera is heard at a time. The same choices are in the player: the Layout and Swap buttons, and Front, Rear and Mute under Sound." />
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h" Text="Full screen" />
+        <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+          <TextBlock Text="While the mouse is still, show" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <ComboBox x:Name="IdleBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="While the mouse is still, show" />
+          <TextBlock Grid.Row="1" Text="Hide the controls after" VerticalAlignment="Center" />
+          <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+            <NumericUpDown x:Name="HideBox" Width="130" Minimum="1" Maximum="30" Increment="1" FormatString="0" AutomationProperties.Name="Seconds until the controls hide" />
+            <TextBlock Text="seconds" VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+        <TextBlock Classes="sub" TextWrapping="Wrap" Text="Open it with the Full screen button, F11 or a double-click on the video. Esc leaves it. Moving the mouse brings the controls." />
       </StackPanel>
     </Border>
 

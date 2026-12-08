@@ -11,6 +11,8 @@ public sealed record AppSettings
     public static readonly IReadOnlyList<string> TextSizes = new[] { "Normal", "Large", "Larger" };
     public const int SmallestTripBreak = 1;
     public const int LargestTripBreak = 60;
+    public const int SmallestHideSeconds = 1;
+    public const int LargestHideSeconds = 30;
 
     /// <summary>The dashcam folder (the one that holds Rec and Emergency). Null until one was chosen.</summary>
     public string? CardFolder { get; init; }
@@ -18,12 +20,25 @@ public sealed record AppSettings
     public string? SaveFolder { get; init; }
 
     public Camera StartCamera { get; init; } = Camera.Front;
+    /// <summary>What the player opens with: Front, Rear or Both. Null in settings saved before Both existed; then <see cref="StartCamera"/> counts.</summary>
+    public PlayerView? StartView { get; init; }
+    /// <summary>How Both places its two pictures.</summary>
+    public BothLayout BothLayout { get; init; } = BothLayout.Halves;
+    /// <summary>With Both: the camera on the left (equal halves), or the large one (one large, one small).</summary>
+    public Camera BothFirst { get; init; } = Camera.Front;
+    /// <summary>With Both: the camera whose sound is played. Only one plays at a time.</summary>
+    public Camera SoundFrom { get; init; } = Camera.Front;
+    /// <summary>Full screen: what stays on the picture while the mouse is still.</summary>
+    public FullScreenIdle FullScreenIdle { get; init; } = FullScreenIdle.ClockAndLine;
+    /// <summary>Full screen: the controls hide after this many seconds without the mouse.</summary>
+    public int FullScreenHideSeconds { get; init; } = 3;
     /// <summary>Full picture, or the camera's small preview copies (lighter for a slow computer).</summary>
     public StreamKind Picture { get; init; } = StreamKind.Full;
     /// <summary>A new trip starts after a break of this many minutes.</summary>
     public int TripBreakMinutes { get; init; } = 3;
     public bool ContinueToNextTrip { get; init; } = true;
     public bool ShowOddDates { get; init; }
+    /// <summary>False is Mute.</summary>
     public bool Sound { get; init; } = true;
 
     public SaveQuality SaveQuality { get; init; } = SaveQuality.Full;
@@ -59,6 +74,10 @@ public sealed record AppSettings
     public IReadOnlyDictionary<string, WindowPlacement>? Windows { get; init; }
 
     /// <summary>How much larger the text is drawn for <see cref="TextSize"/>.</summary>
+    /// <summary>The view the player opens with.</summary>
+    [JsonIgnore]
+    public PlayerView FirstView => StartView is { } view && Enum.IsDefined(view) ? view : StartCamera == Camera.Rear ? PlayerView.Rear : PlayerView.Front;
+
     [JsonIgnore]
     public double TextScale => TextSize switch { "Large" => 1.15, "Larger" => 1.3, _ => 1.0 };
 
@@ -67,6 +86,12 @@ public sealed record AppSettings
         CardFolder = string.IsNullOrWhiteSpace(CardFolder) ? null : CardFolder.Trim(),
         SaveFolder = string.IsNullOrWhiteSpace(SaveFolder) ? null : SaveFolder.Trim(),
         StartCamera = Enum.IsDefined(StartCamera) ? StartCamera : Camera.Front,
+        StartView = StartView is { } view && Enum.IsDefined(view) ? view : null,
+        BothLayout = Enum.IsDefined(BothLayout) ? BothLayout : BothLayout.Halves,
+        BothFirst = Enum.IsDefined(BothFirst) ? BothFirst : Camera.Front,
+        SoundFrom = Enum.IsDefined(SoundFrom) ? SoundFrom : Camera.Front,
+        FullScreenIdle = Enum.IsDefined(FullScreenIdle) ? FullScreenIdle : FullScreenIdle.ClockAndLine,
+        FullScreenHideSeconds = Math.Clamp(FullScreenHideSeconds, SmallestHideSeconds, LargestHideSeconds),
         Picture = Enum.IsDefined(Picture) ? Picture : StreamKind.Full,
         TripBreakMinutes = Math.Clamp(TripBreakMinutes, SmallestTripBreak, LargestTripBreak),
         SaveQuality = Enum.IsDefined(SaveQuality) ? SaveQuality : SaveQuality.Full,
