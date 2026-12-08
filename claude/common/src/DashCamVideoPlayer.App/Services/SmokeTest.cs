@@ -1,0 +1,443 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
+using DashCamVideoPlayer.App.Views;
+using DashCamVideoPlayer.Core;
+
+namespace DashCamVideoPlayer.App.Services;
+
+/// <summary>
+/// Self-test used by the pipeline. It makes a small sample card with FFmpeg, opens it, plays it with VLC, switches
+/// camera, jumps in time, saves videos, opens every window in both colours, checks that nothing is cut off and
+/// saves a picture of each. Start the app with --smoke-test &lt;folder&gt;. It never touches the user's own data.
+/// </summary>
+public static class SmokeTest
+{
+    private const double MaxHeight = 1000;
+    private const int ClipSeconds = 4;
+
+    public static async Task<int> RunAsync(MainWindow window, string dir)
+    {
+        var log = new StringBuilder();
+        var failures = new List<string>();
+        try
+        {
+            Directory.CreateDirectory(dir);
+            if (string.Equals(Path.GetFullPath(AppState.DataDir), Path.GetFullPath(AppState.DefaultDataDir), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The self-test must not run on the user's real data folder.");
+            void Expect(bool ok, string what) { if (!ok) failures.Add(what); }
+            // Everything the test saves goes into its own folder, never into the user's Videos folder.
+            var saveFolder = Path.Combine(dir, "saved");
+            AppState.Settings = AppState.Settings with { SaveFolder = saveFolder };
+
+            // ---- Start screen with no folder
+            await Settle();
+            Expect(window.StartShown, "Start: with no folder chosen the start screen should show");
+            Check(window, "Start (no folder)", failures);
+            Save(window, Path.Combine(dir, "01-start-no-folder.png"));
+
+            // ---- A sample card
+            var ffmpeg = FfmpegLocator.Find() ?? throw new InvalidOperationException(SaveRunner.MissingFfmpeg);
+            var drive = Path.Combine(dir, "drive");
+            var card = Path.Combine(drive, "QUBO", "90FA22");
+            var day = new DateOnly(2026, 12, 4);
+            await MakeCardAsync(ffmpeg, card, day);
+            log.AppendLine("Sample card: made with FFmpeg");
+
+            window.TryStartFolder(drive); // the folder two levels above the card
+            await Settle();
+            Expect(window.StartShown && window.Index is not null, "Start: the sample card was not found from the folder above it");
+            Check(window, "Start (found)", failures);
+            Save(window, Path.Combine(dir, "02-start-found.png"));
+            window.OpenCard(card);
+            await Settle();
+            Expect(!window.StartShown, "Player: the player should show after the folder is known");
+            var index = window.Index ?? throw new InvalidOperationException("The sample card could not be read.");
+            Expect(index.Days.Count == 3 && index.Days.Count(d => d.OddDate) == 1, $"Card: expected 3 days with 1 odd date, found {index.Days.Count} and {index.Days.Count(d => d.OddDate)}");
+            Expect(index.LatestDay == day, $"Card: the latest day should be {day}, it is {index.LatestDay}");
+
+            var player = window.Player ?? throw new InvalidOperationException("VLC did not start: " + window.NoteShown);
+            var engine = window.Engine!;
+            var timeline = player.Day ?? throw new InvalidOperationException("No day was loaded.");
+            Expect(timeline.Moments.Count == 6 && timeline.Trips.Count == 2 && timeline.Emergencies.Count == 1,
+                $"Day: expected 6 clips, 2 trips and 1 emergency, found {timeline.Moments.Count}, {timeline.Trips.Count} and {timeline.Emergencies.Count}");
+
+            // ---- Playing: the first picture, then on into the next clip by itself
+            Expect(await WaitFor(() => engine.FramesShown > 0, 30), "Play: VLC showed no picture of the first clip within 30 seconds");
+            Expect(!player.IsPlaying, "Play: the day should open paused on its first picture");
+            player.TogglePlay();
+            Expect(await WaitFor(() => player.MomentIndex >= 1, 30), "Play: the next clip did not start by itself");
+            Expect(await WaitFor(() => player.MomentIndex >= 2 && player.Current!.IsEmergency, 30), "Play: the emergency clip did not play in its place");
+            Expect(window.ClockShown.Contains("Emergency clip") && window.ClockShown.Contains("Trip 1"), $"Play: the clock line reads \"{window.ClockShown}\"");
+            log.AppendLine($"Play: {engine.FramesShown} pictures shown; clips follow each other, the emergency clip in its place");
+
+            // ---- Front and Rear at the same moment
+            player.GoTo(timeline.Moments[1].StartUnix + 1, play: true);
+            await WaitFor(() => player.MomentIndex == 1 && engine.Position > 1.2, 15);
+            var before = player.NowUnix;
+            var shown = engine.FramesShown;
+            player.SetCamera(Camera.Rear);
+            Expect(await WaitFor(() => engine.FramesShown > shown + 2, 20), "Rear: no rear picture was shown");
+            Expect(Math.Abs(player.NowUnix - before) < 2.5, $"Rear: switching moved the time by {player.NowUnix - before:0.0} seconds");
+            Expect(player.Camera == Camera.Rear && player.MomentIndex == 1, "Rear: the rear clip of the same minute should play");
+            await Settle();
+            Check(window, "Player (rear)", failures);
+            Expect(window.VideoFits, "Player (rear): the video covers the timeline or has no room");
+            Save(window, Path.Combine(dir, "04-player-rear.png"));
+
+            // ---- A minute without a rear clip
+            player.GoToMoment(5, play: true);
+            await Settle();
+            Expect(player.Note == PlayerNote.NoRear && window.NoteShown.Contains("no Rear recording"), $"Rear: a minute without a rear clip should say so, it says \"{window.NoteShown}\"");
+            Save(window, Path.Combine(dir, "05-player-no-rear.png"));
+            player.SetCamera(Camera.Front);
+            Expect(await WaitFor(() => player.Note == PlayerNote.None && player.MomentIndex == 5, 10), "Front: switching back should keep the place");
+
+            // ---- Go to time, trips, emergency, speed
+            Expect(window.GoToTime("11:05") && player.MomentIndex == 0, "Go to time: 11:05 should open the first clip");
+            Expect(window.GoToTime("1120") && player.MomentIndex == 4, "Go to time: 1120 should open the second trip");
+            Expect(!window.GoToTime("25:99") && !window.GoToTime("09:00"), "Go to time: a wrong time or a time outside the day must be refused");
+            Check(window, "Player (time refused)", failures);
+            player.GoToMoment(0, play: false);
+            player.NextEmergency();
+            Expect(player.MomentIndex == 2, "Next emergency should jump to the emergency clip");
+            player.NextTrip();
+            Expect(player.MomentIndex == 4, "Next trip should jump to the second trip");
+            player.SetRate(4);
+            var position = player.NowUnix;
+            player.GoToMoment(0, play: true);
+            Expect(await WaitFor(() => player.MomentIndex >= 2, 20), "Speed: at 4× the clips should pass quickly");
+            player.SetRate(1);
+            var chosen = window.TimelineControl.TimeAt(window.TimelineControl.Bounds.Width * 0.999);
+            Expect(chosen > timeline.Trips[1].StartUnix, "Timeline: the right end of the bar should be in the last trip");
+
+            // ---- The main picture, with a video frame in it
+            player.GoTo(timeline.Moments[0].StartUnix + 1, play: false);
+            shown = engine.FramesShown;
+            await WaitFor(() => engine.FramesShown > shown, 15);
+            await Settle();
+            Check(window, "Player", failures);
+            Expect(window.VideoFits, "Player: the video covers the timeline or has no room");
+            Save(window, Path.Combine(dir, "03-player.png"));
+            var picture = window.SavePicture();
+            Expect(picture is not null && File.Exists(picture) && new FileInfo(picture).Length > 1000, "Save a picture: no picture file was written");
+            Expect(picture is null || Path.GetFullPath(picture).StartsWith(Path.GetFullPath(saveFolder), StringComparison.Ordinal), "Save a picture: the picture went outside the test's own folder");
+
+            // ---- Saving
+            var save = new SaveWindow(index, timeline, timeline.Trips[0], SaveScope.Trip, timeline.Local(timeline.StartUnix));
+            save.Show();
+            await Settle();
+            Check(save, "Save", failures);
+            Expect(save.Scope == SaveScope.Trip && save.CanStart, "Save: it should open on this trip, ready to start. " + save.Problem);
+            Save(save, Path.Combine(dir, "06-save.png"));
+            save.Choose(SaveScope.Range, EmergencyMode.InPlace, SaveQuality.Full, saveFolder, "12:00", "11:00");
+            Expect(!save.CanStart && save.Problem.Contains("after the start"), "Save: an end time before the start time must be refused");
+            await Settle();
+            Check(save, "Save (refused)", failures);
+            save.Choose(SaveScope.Day, EmergencyMode.InPlace, SaveQuality.Full, saveFolder);
+            var requests = save.Requests;
+            Expect(requests.Count == 1 && requests[0].Jobs.Select(j => j.FileName).SequenceEqual(new[] { "2026-12-04_Front.mp4", "2026-12-04_Rear.mp4" }),
+                "Save: a whole day should give one Front and one Rear file");
+            save.Choose(SaveScope.Day, EmergencyMode.Separate, SaveQuality.Full, saveFolder);
+            var separate = save.Requests;
+            save.Choose(SaveScope.Trip, EmergencyMode.InPlace, SaveQuality.Compact, saveFolder);
+            var compact = save.Requests;
+            save.Close();
+
+            var result = await window.RunSaveAsync(requests, showDone: false);
+            Expect(result.Ok && result.Files.Count == 2 && result.ReportFile is not null, "Save: the day was not saved. " + result.Error);
+            if (result.Ok && result.Files.Count == 2)
+            {
+                var front = Mp4Reader.TryRead(result.Files[0]);
+                var rear = Mp4Reader.TryRead(result.Files[1]);
+                Expect(front is not null && Math.Abs(front.Seconds - 6 * ClipSeconds) < 1.5, $"Save: the Front video should be {6 * ClipSeconds} seconds long, it is {front?.Seconds:0.0}");
+                Expect(rear is not null && Math.Abs(rear.Seconds - 5 * ClipSeconds) < 1.5, $"Save: the Rear video should be {5 * ClipSeconds} seconds long, it is {rear?.Seconds:0.0}");
+                var report = result.ReportFile is null ? "" : File.ReadAllText(result.ReportFile);
+                Expect(Path.GetFileName(result.ReportFile) == "2026-12-04_report.txt" && report.Contains("footage report") && report.Contains("Camera: Rear"), "Save: the footage report is missing or incomplete");
+                log.AppendLine($"Save: day joined, Front {front?.Seconds:0.0} s, Rear {rear?.Seconds:0.0} s, report written");
+            }
+            var second = await window.RunSaveAsync(separate, showDone: false);
+            Expect(second.Ok && second.Files.Select(Path.GetFileName).SequenceEqual(new[] { "2026-12-04_Front (2).mp4", "2026-12-04_Front_Emergency.mp4", "2026-12-04_Rear (2).mp4", "2026-12-04_Rear_Emergency.mp4" }),
+                "Save: separate files were not made as expected: " + string.Join(", ", second.Files.Select(Path.GetFileName)) + " " + second.Error);
+            var third = await window.RunSaveAsync(compact, showDone: false);
+            Expect(third.Ok && third.Files.Count == 2 && Path.GetFileName(third.Files[0]).EndsWith("_Front_Compact.mp4"), "Save: Compact quality failed. " + third.Error);
+            Expect(Directory.GetFiles(saveFolder, "~saving-*").Length == 0, "Save: an unfinished file was left behind");
+            Expect(Directory.GetFiles(card, "*", SearchOption.AllDirectories).Length == CardFiles, "Save: the number of files on the card changed");
+            await Settle();
+            Expect(!window.SavingShown, "Save: the saving bar should be gone when saving has finished");
+
+            var done = new SaveDoneWindow(result, saveFolder);
+            done.Show();
+            await Settle();
+            Check(done, "Saved", failures);
+            Save(done, Path.Combine(dir, "07-saved.png"));
+            done.Close();
+            var failed = new SaveDoneWindow(new SaveResult(Array.Empty<string>(), null, "2026-12-04_Front.mp4: the clip from 11:05 could not be read.", false), saveFolder);
+            failed.Show();
+            await Settle();
+            Check(failed, "Saving stopped", failures);
+            Save(failed, Path.Combine(dir, "08-saving-stopped.png"));
+            failed.Close();
+
+            // ---- Settings, colours and text size
+            var settings = new SettingsWindow(window);
+            settings.Show();
+            await Settle();
+            Check(settings, "Settings", failures);
+            Save(settings, Path.Combine(dir, "09-settings.png"));
+            settings.ChooseLook("Dark", "Large");
+            await Settle();
+            Expect(AppState.Settings is { Theme: "Dark", TextSize: "Large" }, "Settings: Dark and Large were not taken");
+            Check(settings, "Settings (dark, large)", failures);
+            Save(settings, Path.Combine(dir, "10-settings-dark-large.png"));
+            Check(window, "Player (dark, large)", failures);
+            Expect(window.VideoFits, "Player (dark, large): the video covers the timeline or has no room");
+            Save(window, Path.Combine(dir, "11-player-dark-large.png"));
+            settings.ChooseLook("Dark", "Normal");
+            await Settle();
+            Save(window, Path.Combine(dir, "12-player-dark.png"));
+            await VersionWindows(window, dir, "dark", failures);
+            settings.ChooseLook("Light", "Normal");
+            settings.Close();
+            await Settle();
+            Expect(AppState.Settings is { Theme: "Light", TextSize: "Normal" }, "Settings: Light and Normal were not put back");
+
+            // ---- Info, Update and Downgrade
+            var info = new InfoWindow();
+            info.Show();
+            await Settle();
+            for (var tab = 0; tab < info.TabCount; tab++)
+            {
+                info.SelectTab(tab);
+                await Settle();
+                Check(info, $"Info tab {tab + 1}", failures, limitHeight: false);
+                Save(info, Path.Combine(dir, $"13-info-{tab + 1}.png"));
+            }
+            info.Close();
+            await VersionWindows(window, dir, "light", failures);
+            window.UpdateText = "Update to v9.9.9";
+            await Settle();
+            Expect(window.UpdateVisible, "Update: the button should show when a newer version was found");
+            Check(window, "Player (update found)", failures);
+            Expect(window.VideoFits, "Player (update found): the video covers the timeline or has no room");
+            Save(window, Path.Combine(dir, "16-player-update-found.png"));
+            window.UpdateText = null;
+
+            // ---- The folder goes missing
+            player.TogglePlay();
+            window.OpenCard(Path.Combine(dir, "no-such-folder"));
+            await Settle();
+            Expect(window.StartShown, "Missing folder: the start screen should show");
+            Check(window, "Start (missing folder)", failures);
+            Save(window, Path.Combine(dir, "17-start-missing-folder.png"));
+            log.AppendLine("Windows: start, player, save, saved, settings, info, update and downgrade opened and checked in both colours");
+        }
+        catch (Exception e)
+        {
+            failures.Add("Exception: " + e);
+        }
+
+        var result2 = (failures.Count == 0 ? "PASSED" : "FAILED") + Environment.NewLine + log + string.Join(Environment.NewLine, failures);
+        File.WriteAllText(Path.Combine(dir, "smoke-result.txt"), result2);
+        return failures.Count == 0 ? 0 : 1;
+    }
+
+    /// <summary>The number of files MakeCardAsync writes.</summary>
+    private const int CardFiles = 6 * 2 + 5 + 3 + 3;
+
+    /// <summary>
+    /// A card like the real one, with 4-second clips: on the given day a drive of four clips (the third an emergency
+    /// clip) and, 15 minutes later, a drive of two clips whose last one has no rear clip; one clip the day before;
+    /// one clip with an odd date.
+    /// </summary>
+    private static async Task MakeCardAsync(string ffmpeg, string card, DateOnly day)
+    {
+        var work = Path.Combine(Path.GetDirectoryName(card)!, "make");
+        Directory.CreateDirectory(work);
+        var front = Path.Combine(work, "front.mp4");
+        var preview = Path.Combine(work, "preview.mp4");
+        var rear = Path.Combine(work, "rear.mp4");
+        await RunAsync(ffmpeg, "-f", "lavfi", "-i", $"testsrc2=size=1280x960:rate=30", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=16000", "-t", ClipSeconds.ToString(CultureInfo.InvariantCulture),
+            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "30", "-c:a", "aac", "-y", front);
+        await RunAsync(ffmpeg, "-i", front, "-vf", "scale=640:480", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "30", "-c:a", "copy", "-y", preview);
+        await RunAsync(ffmpeg, "-f", "lavfi", "-i", $"smptebars=size=1280x720:rate=25", "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=16000", "-t", ClipSeconds.ToString(CultureInfo.InvariantCulture),
+            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "25", "-c:a", "aac", "-y", rear);
+
+        void Minute(DateTime local, bool emergency = false, bool withRear = true)
+        {
+            var start = new DateTimeOffset(local, TimeZoneInfo.Local.GetUtcOffset(local)).ToUnixTimeSeconds();
+            string Folder(string camera) => emergency
+                ? Path.Combine(card, "Emergency", camera)
+                : Path.Combine(card, "Rec", camera, local.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture));
+            Directory.CreateDirectory(Folder("Front"));
+            File.Copy(front, Path.Combine(Folder("Front"), $"H{local:HHmm}_{start}.mp4"), true);
+            File.Copy(preview, Path.Combine(Folder("Front"), $".M{local:HHmm}_{start}.mp4"), true);
+            if (!withRear) return;
+            Directory.CreateDirectory(Folder("Rear"));
+            File.Copy(rear, Path.Combine(Folder("Rear"), $"L{local:HHmm}_{start}.mp4"), true);
+        }
+
+        var first = day.ToDateTime(new TimeOnly(11, 5));
+        Minute(first);
+        Minute(first.AddSeconds(ClipSeconds));
+        Minute(first.AddSeconds(2 * ClipSeconds), emergency: true);
+        Minute(first.AddSeconds(3 * ClipSeconds));
+        var second = day.ToDateTime(new TimeOnly(11, 20));
+        Minute(second);
+        Minute(second.AddSeconds(ClipSeconds), withRear: false);
+        Minute(day.AddDays(-1).ToDateTime(new TimeOnly(17, 25)));
+        Minute(new DateTime(2024, 4, 3, 21, 17, 0));
+        Directory.Delete(work, recursive: true);
+    }
+
+    private static async Task RunAsync(string program, params string[] arguments)
+    {
+        var info = new ProcessStartInfo(program) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
+        info.ArgumentList.Add("-hide_banner");
+        info.ArgumentList.Add("-nostdin");
+        foreach (var argument in arguments) info.ArgumentList.Add(argument);
+        using var process = Process.Start(info) ?? throw new InvalidOperationException("FFmpeg could not be started.");
+        var errors = process.StandardError.ReadToEndAsync();
+        _ = process.StandardOutput.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        if (process.ExitCode != 0) throw new InvalidOperationException("FFmpeg could not make the sample clips: " + string.Join(" ", (await errors).Split('\n').TakeLast(4)));
+    }
+
+    private static async Task<bool> WaitFor(Func<bool> condition, int seconds)
+    {
+        var until = DateTime.UtcNow.AddSeconds(seconds);
+        while (DateTime.UtcNow < until)
+        {
+            if (condition()) return true;
+            await Task.Delay(100);
+        }
+        return condition();
+    }
+
+    private static IReadOnlyList<ReleaseInfo> SampleReleases()
+    {
+        static string Release(string version, string published, bool portable = true)
+        {
+            static string Asset(string version, string name) =>
+                $$"""{"name":"{{name}}","browser_download_url":"https://github.com/krishnabhunia/dash_cam_video_player/releases/download/v{{version}}/{{name}}"}""";
+            var assets = new List<string> { Asset(version, $"DashCamVideoPlayer_{version}_setup.exe"), Asset(version, UpdateFeed.ChecksumsAssetName) };
+            if (portable) assets.Add(Asset(version, $"DashCamVideoPlayer_{version}_portable.exe"));
+            var beta = version.Contains("-beta") ? "true" : "false";
+            return $$"""{"tag_name":"v{{version}}","prerelease":{{beta}},"draft":false,"body":"- Sample notes for {{version}}.","published_at":"{{published}}","assets":[{{string.Join(",", assets)}}]}""";
+        }
+        return UpdateFeed.Parse("[" + string.Join(",",
+            Release("1.4.0", "2026-12-02T14:13:48Z"), Release("1.4.0-beta002", "2026-11-26T06:10:41Z"), Release("1.4.0-beta001", "2026-11-26T05:59:13Z"),
+            Release("1.3.0", "2026-11-25T16:48:15Z"), Release("1.3.0-beta002", "2026-11-24T17:15:25Z"), Release("1.3.0-beta001", "2026-11-24T17:06:43Z"),
+            Release("1.2.0", "2026-11-10T16:14:55Z"), Release("1.2.0-beta001", "2026-11-10T15:28:50Z"), Release("1.1.0", "2026-11-10T13:40:51Z"),
+            Release("1.1.0-beta003", "2026-11-10T13:31:24Z"), Release("1.0.0", "2026-11-10T10:35:55Z"),
+            // No portable file: listed, but it cannot be chosen by the portable app.
+            Release("1.0.0-beta001", "2026-11-10T10:06:36Z", portable: false)) + "]");
+    }
+
+    /// <summary>
+    /// The Update window and the Downgrade window: two windows and two pipelines. Update lists only newer versions
+    /// (All, New Release, Beta Updates), Downgrade only older ones (All Older Version, Old Beta Version, Old Release Version).
+    /// </summary>
+
+    /// <summary>
+    /// The Update window and the Downgrade window: two windows and two pipelines. Update lists only newer versions
+    /// (All, New Release, Beta Updates), Downgrade only older ones (All Older Version, Old Beta Version, Old Release Version).
+    /// </summary>
+    private static async Task VersionWindows(MainWindow window, string dir, string colours, List<string> failures)
+    {
+        var releases = SampleReleases();
+        AppVersion.TryParse("1.3.0", out var installed);
+
+        var update = new UpdateWindow(window, releases, installed, installedCopy: false);
+        update.Show();
+        await Settle();
+        var name = "Update " + colours;
+        Check(update, name, failures);
+        var u = update.ViewModel;
+        if (!u.Filters.Select(f => f.Label).SequenceEqual(new[] { "All", "New Release", "Beta Updates" }))
+            failures.Add($"{name}: the filters are {string.Join(", ", u.Filters.Select(f => f.Label))}");
+        if (u.Rows.Count != 3 || u.Rows.Any(r => r.Choice.Release.Version.CompareTo(installed) <= 0))
+            failures.Add($"{name}: the list must hold only the 3 newer versions, it holds {string.Join(", ", u.Rows.Select(r => r.Version))}");
+        if (u.Selected?.Version != "v1.4.0" || u.ActionText != "Update to v1.4.0" || !u.CanAct)
+            failures.Add($"{name}: the latest release should be selected, the button reads \"{u.ActionText}\"");
+        Save(update, Path.Combine(dir, $"14-update-{colours}.png"));
+        update.Close();
+
+        var downgrade = new DowngradeWindow(window, releases, installed, installedCopy: false);
+        downgrade.Show();
+        await Settle();
+        name = "Downgrade " + colours;
+        Check(downgrade, name, failures);
+        var d = downgrade.ViewModel;
+        if (!d.Filters.Select(f => f.Label).SequenceEqual(new[] { "All Older Version", "Old Beta Version", "Old Release Version" }))
+            failures.Add($"{name}: the filters are {string.Join(", ", d.Filters.Select(f => f.Label))}");
+        if (d.Rows.Count == 0 || d.Rows.Any(r => r.Choice.Release.Version.CompareTo(installed) >= 0))
+            failures.Add($"{name}: the list must hold only older versions, it holds {string.Join(", ", d.Rows.Select(r => r.Version))}");
+        Save(downgrade, Path.Combine(dir, $"15-downgrade-{colours}.png"));
+        downgrade.Close();
+        await Settle();
+    }
+
+    private static Task Settle() => Task.Delay(350);
+
+    /// <summary>Fails when a control sticks out of the window or got less room than it needs. Returns the window height.</summary>
+    private static double Check(Window window, string name, List<string> failures, bool limitHeight = true)
+    {
+        var size = window.ClientSize;
+        // The limit is for the size a window opens with; a window the user made larger may be higher.
+        if (limitHeight && size.Height > MaxHeight) failures.Add($"{name}: the window is {size.Height:0} high, more than {MaxHeight:0}");
+        foreach (var control in window.GetVisualDescendants().OfType<Control>())
+        {
+            if (control is not (TextBlock or Button or ToggleSwitch or Slider or ProgressBar or CheckBox or RadioButton)) continue;
+            if (!control.IsEffectivelyVisible || control.Bounds.Width <= 0) continue;
+            if (control.FindAncestorOfType<ScrollViewer>() is not null) continue; // scrolls, so it may be off screen
+            var origin = control.TranslatePoint(new Point(0, 0), window);
+            if (origin is not { } p) continue;
+            var what = $"{name}: {control.GetType().Name} \"{Describe(control)}\"";
+            if (p.X < -0.5 || p.Y < -0.5 || p.X + control.Bounds.Width > size.Width + 0.5 || p.Y + control.Bounds.Height > size.Height + 0.5)
+                failures.Add($"{what} is outside the window");
+            if (control is TextBlock && Overflows(control) is { } holder)
+                failures.Add($"{what} runs past the edge of its {holder}");
+            var needed = control.DesiredSize.Width - control.Margin.Left - control.Margin.Right;
+            if (control is TextBlock { TextWrapping: Avalonia.Media.TextWrapping.NoWrap } tb && tb.TextTrimming == Avalonia.Media.TextTrimming.None && needed > control.Bounds.Width + 1)
+                failures.Add($"{what} is cut off (needs {needed:0}, has {control.Bounds.Width:0})");
+        }
+        return size.Height;
+    }
+
+    /// <summary>The first container whose edge the control crosses by more than a few pixels, or null.</summary>
+    private static string? Overflows(Control control)
+    {
+        const double tolerance = 4; // chip rows use a small negative margin on purpose
+        foreach (var ancestor in control.GetVisualAncestors().OfType<Control>())
+        {
+            if (ancestor is Window) break;
+            if (control.TranslatePoint(new Point(0, 0), ancestor) is not { } p) continue;
+            if (p.X < -tolerance || p.Y < -tolerance
+                || p.X + control.Bounds.Width > ancestor.Bounds.Width + tolerance
+                || p.Y + control.Bounds.Height > ancestor.Bounds.Height + tolerance)
+                return ancestor.GetType().Name;
+        }
+        return null;
+    }
+
+    private static string Describe(Control control) => control switch
+    {
+        TextBlock t => t.Text ?? "",
+        ContentControl { Content: string s } => s,
+        _ => control.Name ?? "",
+    };
+
+    private static void Save(Window window, string path)
+    {
+        var size = window.ClientSize;
+        using var bitmap = new RenderTargetBitmap(new PixelSize((int)(size.Width * 2), (int)(size.Height * 2)), new Vector(192, 192));
+        bitmap.Render(window);
+        bitmap.Save(path, PngBitmapEncoderOptions.Default);
+    }
+}

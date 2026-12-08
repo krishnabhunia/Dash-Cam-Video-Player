@@ -1,0 +1,7 @@
+# Build outputs of the app in this folder
+out/
+dist/
+release-plan.json
+# FFmpeg is downloaded here by the pipeline and packed into the app
+windows/ffmpeg/
+__pycache__/

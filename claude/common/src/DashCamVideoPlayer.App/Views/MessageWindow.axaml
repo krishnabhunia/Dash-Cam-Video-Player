@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DashCamVideoPlayer.App.Views.MessageWindow"
+        Icon="/Assets/app.ico"
+        Width="440" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Pg.WindowBg}" Foreground="{DynamicResource Pg.Text}" FontSize="14">
+  <StackPanel Margin="24" Spacing="20">
+    <!-- Release notes can be long: they scroll instead of making the window higher than the screen. -->
+    <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Disabled">
+      <SelectableTextBlock x:Name="Body" TextWrapping="Wrap" />
+    </ScrollViewer>
+    <Button Classes="primary" HorizontalAlignment="Right" Width="96" Height="34" IsDefault="True" IsCancel="True" Click="OnOk">
+      <TextBlock Text="OK" />
+    </Button>
+  </StackPanel>
+</Window>

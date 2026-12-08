@@ -1,0 +1,129 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DashCamVideoPlayer.App.Views.SettingsWindow"
+        Title="Dash Cam Video Player · Settings"
+        Icon="/Assets/app.ico"
+        Width="640" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Pg.WindowBg}" Foreground="{DynamicResource Pg.Text}" FontSize="14">
+  <LayoutTransformControl x:Name="Scaler">
+  <DockPanel>
+  <!-- Always in view, whatever the height of the settings above -->
+  <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Pg.Divider}" BorderThickness="0,1,0,0" Padding="22,12">
+    <Button Classes="primary" HorizontalAlignment="Right" Width="96" Height="36" IsDefault="True" IsCancel="True" Click="OnClose">
+      <TextBlock Text="Close" HorizontalAlignment="Center" />
+    </Button>
+  </Border>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="600">
+  <StackPanel Margin="22,18,22,18" Spacing="12">
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h" Text="Folders" />
+        <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="8">
+          <TextBlock Text="Dashcam folder" VerticalAlignment="Center" />
+          <TextBox x:Name="CardBox" Grid.Column="1" AutomationProperties.Name="Dashcam folder" />
+          <Button Grid.Column="2" Classes="secondary" Height="34" Padding="12,0" Click="OnBrowseCard"><TextBlock Text="Browse" /></Button>
+        </Grid>
+        <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="8">
+          <TextBlock Text="Save videos to" VerticalAlignment="Center" />
+          <TextBox x:Name="SaveBox" Grid.Column="1" AutomationProperties.Name="Save videos to" />
+          <Button Grid.Column="2" Classes="secondary" Height="34" Padding="12,0" Click="OnBrowseSave"><TextBlock Text="Browse" /></Button>
+        </Grid>
+        <TextBlock x:Name="FolderProblem" Classes="problem" TextWrapping="Wrap" IsVisible="False" />
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h" Text="Watching" />
+        <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+          <TextBlock Text="Start with camera" VerticalAlignment="Center" />
+          <ComboBox x:Name="CameraBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="Start with camera" />
+          <TextBlock Grid.Row="1" Text="Picture" VerticalAlignment="Center" />
+          <ComboBox x:Name="PictureBox" Grid.Row="1" Grid.Column="1" MinWidth="200" AutomationProperties.Name="Picture" />
+          <TextBlock Grid.Row="2" Text="A new trip starts after a break of" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+            <NumericUpDown x:Name="BreakBox" Width="130" Minimum="1" Maximum="60" Increment="1" FormatString="0" AutomationProperties.Name="Trip break in minutes" />
+            <TextBlock Text="minutes" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Grid.Row="3" Text="At the end of a trip" VerticalAlignment="Center" />
+          <ComboBox x:Name="TripEndBox" Grid.Row="3" Grid.Column="1" MinWidth="200" AutomationProperties.Name="At the end of a trip" />
+        </Grid>
+        <CheckBox x:Name="SoundCheck"><TextBlock Text="Play the sound of the recordings" /></CheckBox>
+        <CheckBox x:Name="OddCheck"><TextBlock TextWrapping="Wrap" Text="Show days with odd dates (recorded before the camera clock was set)" /></CheckBox>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h" Text="Saving · what the Save window starts with" />
+        <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+          <TextBlock Text="Quality" VerticalAlignment="Center" />
+          <ComboBox x:Name="QualityBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="Quality" />
+          <TextBlock Grid.Row="1" Text="Emergency clips" VerticalAlignment="Center" />
+          <ComboBox x:Name="EmergencyBox" Grid.Row="1" Grid.Column="1" MinWidth="200" AutomationProperties.Name="Emergency clips" />
+        </Grid>
+        <CheckBox x:Name="ChaptersCheck"><TextBlock Text="Add a chapter for each trip" /></CheckBox>
+        <CheckBox x:Name="ReportCheck"><TextBlock Text="Write a footage report" /></CheckBox>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h" Text="Look" />
+        <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+          <TextBlock Text="Colours" VerticalAlignment="Center" />
+          <ComboBox x:Name="ThemeBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="Colours" />
+          <TextBlock Grid.Row="1" Text="Text size" VerticalAlignment="Center" />
+          <ComboBox x:Name="TextSizeBox" Grid.Row="1" Grid.Column="1" MinWidth="200" AutomationProperties.Name="Text size" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h" Text="Updates" />
+        <TextBlock Classes="sub" TextWrapping="Wrap" Text="The app looks for a newer version each time it starts." />
+        <CheckBox x:Name="AutoUpdate">
+          <TextBlock TextWrapping="Wrap" Text="Install updates automatically in the background" />
+        </CheckBox>
+        <CheckBox x:Name="IncludeBeta">
+          <!-- For the check at every start and the Update button; the Update window always lists both kinds. -->
+          <TextBlock TextWrapping="Wrap" Text="Also offer beta (test) versions at start-up" />
+        </CheckBox>
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+          <Button x:Name="UpdateButton" Classes="secondary" Height="34" Padding="14,0" Click="OnUpdate">
+            <TextBlock Text="Update…" />
+          </Button>
+          <Button x:Name="DowngradeButton" Classes="secondary" Height="34" Padding="14,0" Click="OnDowngrade">
+            <TextBlock Text="Downgrade…" />
+          </Button>
+        </StackPanel>
+        <!-- Shown after a downgrade, until the user resumes -->
+        <Grid x:Name="PausedRow" ColumnDefinitions="*,Auto" Margin="0,4,0,0" IsVisible="False">
+          <TextBlock Classes="sub" TextWrapping="Wrap" VerticalAlignment="Center"
+                     Text="Updates are paused after a downgrade. Nothing is offered or installed until you resume them." />
+          <Button x:Name="ResumeButton" Grid.Column="1" Classes="secondary" Height="34" Padding="14,0" Margin="12,0,0,0" Click="OnResume">
+            <TextBlock Text="Resume updates" />
+          </Button>
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="h" Text="About" />
+          <TextBlock x:Name="VersionLine" Classes="sub" TextWrapping="Wrap" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="secondary" Height="34" Padding="14,0" Click="OnInfo">
+          <TextBlock Text="Info" />
+        </Button>
+      </Grid>
+    </Border>
+  </StackPanel>
+  </ScrollViewer>
+  </DockPanel>
+  </LayoutTransformControl>
+</Window>

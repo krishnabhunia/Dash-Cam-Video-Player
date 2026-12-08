@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DashCamVideoPlayer.App.Views.SaveDoneWindow"
+        Title="Dash Cam Video Player · Saved"
+        Icon="/Assets/app.ico"
+        Width="620" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Pg.WindowBg}" Foreground="{DynamicResource Pg.Text}" FontSize="14">
+  <LayoutTransformControl x:Name="Scaler">
+  <StackPanel Margin="22,18,22,18" Spacing="12">
+    <TextBlock x:Name="Heading" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" />
+    <TextBlock x:Name="Detail" TextWrapping="Wrap" IsVisible="False" />
+    <StackPanel x:Name="Files" Spacing="6" />
+    <Border x:Name="ReportBox" Classes="warn" IsVisible="False">
+      <StackPanel Spacing="2">
+        <TextBlock Text="Footage report" FontWeight="SemiBold" />
+        <TextBlock x:Name="ReportText" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+    <TextBlock x:Name="Hint" Classes="sub" TextWrapping="Wrap" Text="Saved videos are also reached with Saved videos in the player, and the day gets a dot in the calendar." />
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+      <Button x:Name="FolderButton" Classes="secondary" Height="38" Padding="14,0" Click="OnFolder"><TextBlock Text="Open the folder" /></Button>
+      <Button x:Name="ReportButton" Classes="secondary" Height="38" Padding="14,0" Click="OnReport"><TextBlock Text="Open the report" /></Button>
+      <Button Classes="primary" Height="38" Padding="18,0" IsDefault="True" IsCancel="True" Click="OnClose"><TextBlock Text="Back to the player" /></Button>
+    </StackPanel>
+  </StackPanel>
+  </LayoutTransformControl>
+</Window>

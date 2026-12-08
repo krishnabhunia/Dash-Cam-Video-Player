@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DashCamVideoPlayer.App.ViewModels"
+             x:Class="DashCamVideoPlayer.App.Views.VersionListView"
+             x:DataType="vm:VersionListViewModel">
+  <!-- The body of the Update window and of the Downgrade window. The accent colour for an update, a second colour for a downgrade. -->
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Pg.PaneBg}" BorderBrush="{DynamicResource Pg.Divider}"
+            BorderThickness="0,1,0,0" Padding="20,12">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <Button x:Name="NotesButton" Classes="secondary" Height="34" Padding="14,0" Command="{Binding NotesCommand}">
+          <TextBlock Text="What's new in this version" />
+        </Button>
+        <Button x:Name="CancelButton" Grid.Column="2" Classes="secondary" Height="34" Padding="16,0" Margin="0,0,10,0"
+                IsCancel="True" Command="{Binding CancelCommand}">
+          <TextBlock Text="Cancel" />
+        </Button>
+        <Button x:Name="ActionButton" Grid.Column="3" Classes="primary" Classes.down="{Binding IsDowngrade}" Height="34" Padding="18,0"
+                Command="{Binding ActionCommand}">
+          <TextBlock Text="{Binding ActionText}" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <StackPanel DockPanel.Dock="Top" Margin="20,16,20,0" Spacing="12">
+      <TextBlock x:Name="HeadingText" FontSize="20" FontWeight="Bold" Text="{Binding Heading}" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock x:Name="InstalledText" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding InstalledLine}" />
+        <TextBlock Grid.Column="1" Classes="sub" Margin="12,0,10,0" Text="{Binding CheckedText}" />
+        <Button x:Name="CheckButton" Grid.Column="2" Classes="secondary" Height="32" Padding="12,0" Command="{Binding CheckCommand}">
+          <TextBlock Text="Check again" />
+        </Button>
+      </Grid>
+      <ItemsControl x:Name="FilterList" ItemsSource="{Binding Filters}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:FilterVm">
+            <Button Classes="filter" Classes.on="{Binding IsOn}" Classes.down="{Binding IsDowngrade}" Margin="0,0,8,0"
+                    Command="{Binding Command}" AutomationProperties.Name="{Binding Label}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding Label}" />
+                <TextBlock Text="{Binding Count}" FontWeight="Normal" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Border Classes="warn" IsVisible="{Binding IsDowngrade}">
+        <TextBlock TextWrapping="Wrap"
+                   Text="Downgrading puts an older version back. A backup of your settings is saved first. Settings made only in newer versions may not carry back." />
+      </Border>
+    </StackPanel>
+
+    <TextBlock x:Name="StatusLine" DockPanel.Dock="Bottom" Classes="sub" TextWrapping="Wrap" Margin="20,8,20,10" Text="{Binding StatusText}" />
+
+    <Grid Margin="20,12,20,0">
+      <ListBox x:Name="VersionList" Classes="versions" Classes.down="{Binding IsDowngrade}" ItemsSource="{Binding Rows}"
+               SelectedItem="{Binding Selected}" IsVisible="{Binding ShowList}" SelectionMode="Single"
+               Background="Transparent" Margin="0,0,-12,0" Padding="0,0,12,0">
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem" x:DataType="vm:VersionRowVm">
+            <Setter Property="IsEnabled" Value="{Binding CanInstall}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+          </Style>
+        </ListBox.Styles>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:VersionRowVm">
+            <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="30">
+              <Panel Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center">
+                <Ellipse Classes="radio" />
+                <Ellipse Classes="radio dot" Classes.down="{Binding IsDowngrade}" IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+              </Panel>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Version}" />
+                  <Border Classes="tag" Classes.release="{Binding IsRelease}" Classes.beta="{Binding IsBeta}">
+                    <TextBlock Text="{Binding Channel}" />
+                  </Border>
+                  <Border Classes="tag latest" IsVisible="{Binding Latest}">
+                    <TextBlock Text="Latest" />
+                  </Border>
+                </StackPanel>
+                <TextBlock FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNote}" Text="{Binding Note}" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Classes="sub" FontSize="13" Margin="12,0,0,0" Text="{Binding Date}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <Border x:Name="EmptyBox" Classes="empty" IsVisible="{Binding ShowEmpty}" VerticalAlignment="Top">
+        <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Pg.SubText}" FontSize="15" Text="{Binding EmptyText}" />
+      </Border>
+
+      <Border x:Name="StepsBox" Classes="card" IsVisible="{Binding IsBusy}" VerticalAlignment="Top">
+        <ItemsControl ItemsSource="{Binding Steps}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:InstallStepVm">
+              <Grid ColumnDefinitions="Auto,*" Margin="0,6">
+                <Ellipse Classes="state" Classes.done="{Binding IsDone}" Classes.now="{Binding IsNow}" />
+                <TextBlock Grid.Column="1" Classes="state" Classes.done="{Binding IsDone}" Classes.now="{Binding IsNow}"
+                           TextWrapping="Wrap" Text="{Binding Text}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

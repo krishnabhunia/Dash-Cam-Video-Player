@@ -1,0 +1,191 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:DashCamVideoPlayer.App.Views"
+        x:Class="DashCamVideoPlayer.App.Views.MainWindow"
+        Title="Dash Cam Video Player"
+        Icon="/Assets/app.ico"
+        Width="1240" Height="860"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Pg.WindowBg}"
+        Foreground="{DynamicResource Pg.Text}"
+        FontSize="14">
+  <LayoutTransformControl x:Name="Scaler">
+  <DockPanel>
+    <!-- Top bar -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Pg.PaneBg}" BorderBrush="{DynamicResource Pg.Divider}" BorderThickness="0,0,0,1" Padding="16,8">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <StackPanel VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Dash Cam Video Player" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+            <TextBlock x:Name="VersionLabel" Classes="sub" Margin="10,3,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock x:Name="FolderLabel" Classes="sub" FontSize="12" MaxWidth="420" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <!-- The buttons wrap onto a second line when the window is narrow or the text is large. -->
+        <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <!-- Shown only when a newer version was found on GitHub -->
+          <Button x:Name="UpdateButton" Classes="primary" Height="34" Padding="14,0" Margin="8,2,0,2" IsVisible="False" Click="OnUpdate">
+            <TextBlock x:Name="UpdateLabel" VerticalAlignment="Center" />
+          </Button>
+          <Button x:Name="ChangeFolderButton" Classes="secondary" Height="34" Padding="12,0" Margin="8,2,0,2" Click="OnChangeFolder"><TextBlock Text="Change folder" /></Button>
+          <Button x:Name="SavedButton" Classes="secondary" Height="34" Padding="12,0" Margin="8,2,0,2" Click="OnSavedVideos"><TextBlock Text="Saved videos" /></Button>
+          <Button Classes="secondary" Height="34" Padding="12,0" Margin="8,2,0,2" Click="OnInfo" ToolTip.Tip="Info (F1)"><TextBlock Text="Info" /></Button>
+          <Button Classes="secondary" Height="34" Padding="12,0" Margin="8,2,0,2" Click="OnSettings"><TextBlock Text="Settings" /></Button>
+        </WrapPanel>
+      </Grid>
+    </Border>
+
+    <!-- Shown while videos are being saved -->
+    <Border x:Name="SavingBar" DockPanel.Dock="Bottom" IsVisible="False" Background="{DynamicResource Pg.PaneBg}"
+            BorderBrush="{DynamicResource Pg.Divider}" BorderThickness="0,1,0,0" Padding="16,10">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+        <TextBlock x:Name="SavingTitle" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <ProgressBar x:Name="SavingProgress" Grid.Column="1" Minimum="0" Maximum="1" Height="10" VerticalAlignment="Center" />
+        <TextBlock x:Name="SavingDetail" Grid.Column="2" Classes="sub" VerticalAlignment="Center" />
+        <Button x:Name="CancelSaving" Grid.Column="3" Classes="secondary" Height="34" Padding="12,0" Click="OnCancelSaving"><TextBlock Text="Cancel saving" /></Button>
+      </Grid>
+    </Border>
+
+    <Grid>
+      <!-- First run, or when the folder cannot be found -->
+      <ScrollViewer x:Name="StartPanel" IsVisible="False">
+        <StackPanel MaxWidth="900" Margin="24,28" Spacing="18">
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+            <Border Classes="card" BorderBrush="{DynamicResource Pg.Accent}" BorderThickness="2">
+              <StackPanel Spacing="2"><TextBlock Classes="h" Text="1 · Choose the folder" /><TextBlock Classes="sub" TextWrapping="Wrap" Text="Point the app at the dashcam card once." /></StackPanel>
+            </Border>
+            <Border Grid.Column="1" Classes="card">
+              <StackPanel Spacing="2"><TextBlock Classes="h" Text="2 · Watch" /><TextBlock Classes="sub" TextWrapping="Wrap" Text="Pick a day and time. Clips play one after another." /></StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="card">
+              <StackPanel Spacing="2"><TextBlock Classes="h" Text="3 · Save what you want to keep" /><TextBlock Classes="sub" TextWrapping="Wrap" Text="A trip or a whole day becomes one video file." /></StackPanel>
+            </Border>
+          </Grid>
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Where are your dashcam recordings?" FontSize="18" FontWeight="SemiBold" />
+              <Border x:Name="StartStatusBox" CornerRadius="8" Padding="12" BorderThickness="1">
+                <TextBlock x:Name="StartStatus" TextWrapping="Wrap" />
+              </Border>
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <TextBlock Text="Folder" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBox x:Name="StartFolder" Grid.Column="1" PlaceholderText="For example E:\QUBO\90FA22" />
+                <Button Grid.Column="2" Classes="secondary" Height="34" Padding="12,0" Click="OnStartBrowse"><TextBlock Text="Choose another folder" /></Button>
+              </Grid>
+              <UniformGrid x:Name="StartFacts" Rows="1" />
+              <TextBlock Classes="sub" TextWrapping="Wrap" Text="The app only reads the card. It never changes, moves or deletes a clip." />
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button x:Name="OpenPlayerButton" Classes="primary" Height="40" Padding="22,0" Click="OnOpenPlayer"><TextBlock Text="Open the player" /></Button>
+                <Button Classes="secondary" Height="40" Padding="14,0" Click="OnScanAgain"><TextBlock Text="Scan again" /></Button>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="sub" TextWrapping="Wrap" Text="This screen shows only the first time, or when the folder cannot be found. After that the app opens straight into the player on the latest day." />
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- The player -->
+      <Grid x:Name="PlayerPanel" ColumnDefinitions="320,*" Margin="16" ColumnSpacing="16">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="14">
+            <Border Classes="card">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Button Classes="secondary" Width="38" Height="34" Padding="0" Click="OnPreviousMonth" AutomationProperties.Name="Previous month"><TextBlock Text="‹" FontSize="18" HorizontalAlignment="Center" /></Button>
+                  <TextBlock x:Name="MonthLabel" Grid.Column="1" Classes="h" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <Button Grid.Column="2" Classes="secondary" Width="38" Height="34" Padding="0" Click="OnNextMonth" AutomationProperties.Name="Next month"><TextBlock Text="›" FontSize="18" HorizontalAlignment="Center" /></Button>
+                </Grid>
+                <UniformGrid x:Name="CalendarGrid" Columns="7" />
+                <TextBlock Classes="sub" TextWrapping="Wrap" Text="Outlined days have recordings. A dot marks a day with a saved video." />
+                <StackPanel x:Name="OddDays" Spacing="4" IsVisible="False">
+                  <TextBlock Text="Odd dates" FontWeight="SemiBold" />
+                  <WrapPanel x:Name="OddDayButtons" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="8">
+                <TextBlock x:Name="DayLabel" Classes="h" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="Go to time" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBox x:Name="GoToBox" Width="76" PlaceholderText="13:47" AutomationProperties.Name="Go to time" />
+                  <Button x:Name="GoButton" Classes="primary" Height="34" Padding="14,0" Click="OnGoToTime"><TextBlock Text="Go" /></Button>
+                </StackPanel>
+                <TextBlock x:Name="GoToProblem" Classes="problem" IsVisible="False" TextWrapping="Wrap" />
+                <TextBlock x:Name="TripsLabel" FontWeight="SemiBold" Margin="0,4,0,0" />
+                <StackPanel x:Name="TripButtons" Spacing="6" />
+                <TextBlock x:Name="EmergencyLabel" FontWeight="SemiBold" Margin="0,4,0,0" Foreground="{DynamicResource Dc.EmergencyText}" />
+                <WrapPanel x:Name="EmergencyButtons" />
+                <TextBlock x:Name="EmergencyHint" Classes="sub" TextWrapping="Wrap" Text="Emergency clips play in their place inside the trip. Clips recorded back to back share one button." />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Column="1" Classes="card" ClipToBounds="True">
+          <!-- The buttons below the video always keep their room; the video takes whatever height is left. -->
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,10">
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="FrontButton" Classes="filter" Height="40" Padding="22,0" Click="OnFront"><TextBlock Text="Front" /></Button>
+                <Button x:Name="RearButton" Classes="filter" Height="40" Padding="22,0" Margin="6,0,0,0" Click="OnRear"><TextBlock Text="Rear" /></Button>
+              </StackPanel>
+              <TextBlock x:Name="ClockLabel" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            </Grid>
+
+            <TextBlock DockPanel.Dock="Bottom" Classes="sub" TextWrapping="Wrap"
+                       Text="Keys: Space play or pause · Left and Right 10 seconds · Up and Down speed · F front · R rear · N next trip · E next emergency" />
+
+            <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Pg.Divider}" BorderThickness="0,1,0,0" Padding="0,8,0,0" Margin="0,2,0,2">
+              <StackPanel Spacing="6">
+                <TextBlock x:Name="StatusLabel" Classes="sub" TextTrimming="CharacterEllipsis" />
+                <WrapPanel>
+                  <Button x:Name="PictureButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,8,6" Click="OnSavePicture"><TextBlock Text="Save a picture" /></Button>
+                  <Button x:Name="SaveTripButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,8,6" Click="OnSaveTrip"><TextBlock Text="Save this trip as one file" /></Button>
+                  <Button x:Name="SaveDayButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,8,6" Click="OnSaveDay"><TextBlock Text="Save this day as one file" /></Button>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <WrapPanel DockPanel.Dock="Bottom" x:Name="Controls">
+              <Button x:Name="PreviousTripButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,8,6" Click="OnPreviousTrip"><TextBlock Text="Previous trip" /></Button>
+              <Button x:Name="BackButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,8,6" Click="OnBack"><TextBlock Text="Back 10 s" /></Button>
+              <Button x:Name="PlayButton" Classes="primary" Height="40" Width="96" Margin="0,0,8,6" Click="OnPlayPause"><TextBlock x:Name="PlayLabel" Text="Play" HorizontalAlignment="Center" /></Button>
+              <Button x:Name="ForwardButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,8,6" Click="OnForward"><TextBlock Text="Forward 10 s" /></Button>
+              <Button x:Name="NextTripButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,8,6" Click="OnNextTrip"><TextBlock Text="Next trip" /></Button>
+              <Button x:Name="NextEmergencyButton" Classes="secondary" Height="40" Padding="12,0" Margin="0,0,16,6" Click="OnNextEmergency"><TextBlock Text="Next emergency" /></Button>
+              <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
+                <TextBlock Text="Speed" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <ComboBox x:Name="SpeedBox" Height="40" MinWidth="78" AutomationProperties.Name="Speed" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <TextBlock Text="Picture" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <ComboBox x:Name="PictureBox" Height="40" MinWidth="160" AutomationProperties.Name="Picture" />
+              </StackPanel>
+            </WrapPanel>
+
+            <StackPanel DockPanel.Dock="Bottom" Spacing="2" Margin="0,10,0,8">
+              <v:TimelineBar x:Name="Timeline" />
+              <Grid x:Name="TimelineLabels" ColumnDefinitions="0.5*,*,*,*,*,0.5*" />
+              <TextBlock Classes="sub" TextTrimming="CharacterEllipsis" Text="Blocks are trips, grey is time with the car off, orange marks are emergency clips. Click to jump." />
+            </StackPanel>
+
+            <Border x:Name="VideoBox" Background="{DynamicResource Dc.VideoBg}" CornerRadius="8" ClipToBounds="True">
+              <Grid>
+                <Image x:Name="VideoImage" Stretch="Uniform" />
+                <Border x:Name="NoteBox" IsVisible="False" Background="#D9111827" CornerRadius="6" Padding="14,8" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,14">
+                  <TextBlock x:Name="NoteText" Foreground="White" TextWrapping="Wrap" TextAlignment="Center" />
+                </Border>
+                <StackPanel x:Name="CenterBox" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="20">
+                  <TextBlock x:Name="CenterText" Foreground="White" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" />
+                  <Button x:Name="TryAgainButton" Classes="primary" Height="36" Padding="16,0" HorizontalAlignment="Center" IsVisible="False" Click="OnScanAgain"><TextBlock Text="Try again" /></Button>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Grid>
+  </DockPanel>
+  </LayoutTransformControl>
+</Window>
