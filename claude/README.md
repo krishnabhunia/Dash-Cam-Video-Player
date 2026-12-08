@@ -14,7 +14,8 @@ A Windows app for Qubo dashcam recordings. The camera writes a new clip every mi
 - Emergency clips play in their place inside the drive.
 - Save a trip, a day, a stretch of time or several days as one video file per camera.
 - A footage report lists where the camera skipped frames.
-- The card is only read. Nothing on it is changed, moved or deleted.
+- Delete from card: one window to delete old days, trips or pictures from the card, with a check step before anything goes.
+- Playing and saving only read the card. Nothing is deleted except in the Delete from card window.
 
 The full list is in [docs/FEATURES.md](docs/FEATURES.md).
 

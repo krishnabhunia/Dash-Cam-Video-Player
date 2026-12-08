@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DashCamVideoPlayer.App.Views.DeleteCheckWindow"
+        Title="Dash Cam Video Player · Check before deleting"
+        Icon="/Assets/app.ico"
+        Width="640" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Pg.WindowBg}" Foreground="{DynamicResource Pg.Text}" FontSize="14">
+  <LayoutTransformControl x:Name="Scaler">
+  <DockPanel>
+    <!-- Neither button is the default, so Enter never deletes by accident. -->
+    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Pg.Divider}" BorderThickness="0,1,0,0" Padding="22,12">
+      <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+        <Button Classes="secondary" Width="96" Height="38" IsCancel="True" Click="OnBack"><TextBlock Text="Back" HorizontalAlignment="Center" /></Button>
+        <Button x:Name="DeleteButton" Classes="primary delete" Height="38" Padding="22,0" Click="OnDelete"><TextBlock x:Name="DeleteLabel" /></Button>
+      </StackPanel>
+    </Border>
+    <!-- The tick that unlocks the Delete button stays in view, whatever the length of the list above it -->
+    <Border DockPanel.Dock="Bottom" Padding="22,6,22,10">
+      <StackPanel Spacing="2">
+        <CheckBox x:Name="KnowCheck"><TextBlock Text="I know this cannot be undone" FontWeight="SemiBold" /></CheckBox>
+        <TextBlock x:Name="ProblemText" Classes="problem" TextWrapping="Wrap" IsVisible="False" />
+      </StackPanel>
+    </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="470">
+      <StackPanel Margin="22,18,22,8" Spacing="12">
+        <TextBlock x:Name="Heading" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" />
+        <Border Classes="card">
+          <StackPanel Spacing="4">
+            <StackPanel x:Name="Lines" Spacing="3" />
+            <TextBlock x:Name="CamerasText" Classes="sub" TextWrapping="Wrap" Margin="0,4,0,0" />
+            <Button x:Name="FilesButton" Classes="link" HorizontalAlignment="Left" Padding="0" Click="OnFiles"><TextBlock x:Name="FilesLabel" /></Button>
+            <Border x:Name="FilesBox" IsVisible="False" BorderBrush="{DynamicResource Pg.CardBorder}" BorderThickness="1" CornerRadius="6">
+              <ScrollViewer MaxHeight="150" HorizontalScrollBarVisibility="Auto"><TextBlock x:Name="FilesText" Classes="mono" FontSize="12" Margin="8,6" /></ScrollViewer>
+            </Border>
+          </StackPanel>
+        </Border>
+        <Border Classes="warn">
+          <TextBlock x:Name="KeptText" TextWrapping="Wrap" />
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <CheckBox x:Name="CopyCheck"><TextBlock TextWrapping="Wrap" Text="Copy these files to the computer first" /></CheckBox>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox x:Name="CopyBox" AutomationProperties.Name="Folder for the copy" />
+              <Button x:Name="BrowseButton" Grid.Column="1" Classes="secondary" Height="34" Padding="12,0" Click="OnBrowse"><TextBlock Text="Browse" /></Button>
+            </Grid>
+            <TextBlock x:Name="CopyText" Classes="sub" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+  </LayoutTransformControl>
+</Window>

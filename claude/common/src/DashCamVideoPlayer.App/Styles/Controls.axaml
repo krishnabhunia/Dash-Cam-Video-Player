@@ -549,4 +549,54 @@
       <Setter Property="Background" Value="{DynamicResource Pg.ChipOnBg}" />
     </Style>
 
+  <!-- The Delete window: red marks the only buttons that lead to deleting from the card -->
+  <Style Selector="Button.primary.delete">
+    <Setter Property="Background" Value="{DynamicResource Dc.Delete}" />
+    <Setter Property="Foreground" Value="{DynamicResource Dc.OnDelete}" />
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Dc.DeleteHover}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dc.OnDelete}" />
+    </Style>
+    <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Dc.DeleteHover}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dc.OnDelete}" />
+    </Style>
+    <Style Selector="^:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Dc.Delete}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dc.OnDelete}" />
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
+  </Style>
+  <Style Selector="Button.secondary.delete">
+    <Setter Property="Foreground" Value="{DynamicResource Dc.DeleteText}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Dc.Delete}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Dc.DeleteBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dc.DeleteText}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Dc.Delete}" />
+    </Style>
+    <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Dc.DeleteBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dc.DeleteText}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Dc.Delete}" />
+    </Style>
+  </Style>
+  <Style Selector="Border.deletewarn">
+    <Setter Property="Background" Value="{DynamicResource Dc.DeleteBg}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Dc.DeleteBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Dc.DeleteText}" />
+  </Style>
+  <!-- One day in the Delete window's list -->
+  <Style Selector="Border.dayrow">
+    <Setter Property="BorderBrush" Value="{DynamicResource Pg.CardBorder}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+  <Style Selector="Border.dayrow.ticked">
+    <Setter Property="Background" Value="{DynamicResource Dc.TickedBg}" />
+  </Style>
 </Styles>
