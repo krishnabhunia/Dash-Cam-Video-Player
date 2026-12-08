@@ -1,0 +1,98 @@
+name: Qubo Player Windows
+on:
+  pull_request:
+    branches: [main]
+    paths: ['chatgpt/**', '.github/workflows/qubo-player.yml']
+  push:
+    branches: [main]
+    paths: ['chatgpt/**', '.github/workflows/qubo-player.yml']
+permissions:
+  contents: read
+concurrency:
+  group: qubo-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 8.0.x
+      - name: Calculate package version
+        id: plan
+        shell: pwsh
+        run: |
+          $beta = @()
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') { $beta = @('--beta-number', ([long]$env:GITHUB_RUN_NUMBER * 1000 + [int]$env:GITHUB_RUN_ATTEMPT)) }
+          python chatgpt/release/version.py @beta
+      - name: Build media tools
+        run: python chatgpt/release/build_media.py
+      - name: Test version selection
+        run: python -m unittest discover -s chatgpt/release -p test_version.py
+      - name: Run timeline tests
+        run: dotnet run -c Release --project chatgpt/Tests/Qubo.Timeline.Tests.csproj
+      - name: Run media integration tests with the shipping tools
+        run: |
+          $bin = (Resolve-Path 'chatgpt/artifacts/media-build/prefix/bin').Path
+          dotnet run -c Release --project chatgpt/Media/Tests/Qubo.Media.Tests.csproj -- "$bin/ffmpeg.exe" "$bin/ffprobe.exe"
+      - name: Test the player
+        run: node --test chatgpt/ui/tests/timeline.test.mjs
+      - name: Locate the Windows installer compiler
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path -LiteralPath $compiler)) {
+            choco install innosetup --version=6.5.4 -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          "ISCC=$((Get-Item -LiteralPath $compiler).FullName)" >> $env:GITHUB_ENV
+      - name: Build and verify the Windows package
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          python chatgpt/release/package.py --version $env:VERSION
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python chatgpt/release/smoke_package.py "chatgpt/artifacts/Qubo_Player_$env:VERSION.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: chatgpt/artifacts/Qubo_Player_${{ steps.plan.outputs.version }}.zip
+          archive: false
+          if-no-files-found: error
+  publish:
+    needs: windows
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Qubo_Player_${{ needs.windows.outputs.version }}.zip
+          path: package
+          skip-decompress: true
+      - name: Publish tested package for this revision
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.windows.outputs.version }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          tag="qubo-v$VERSION"
+          zip="package/Qubo_Player_$VERSION.zip"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')
+            test "$ref" = "$REVISION" || { echo "Existing release points at a different revision"; exit 1; }
+            exit 0
+          fi
+          flags=(--latest)
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then flags=(--prerelease --latest=false); fi
+          gh release create "$tag" "$zip" -R "$GITHUB_REPOSITORY" --target "$REVISION" --title "Qubo Player v$VERSION" --notes "Extract the ZIP before opening the portable player or Windows installer." "${flags[@]}"

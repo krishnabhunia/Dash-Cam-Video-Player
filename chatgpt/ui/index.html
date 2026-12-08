@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob:; connect-src 'self'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+  <title>Qubo Player</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="player.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand"><span class="logo" aria-hidden="true">q</span> Qubo Player <span class="version" id="version">v1.0.0</span></div>
+      <div class="actions">
+        <button id="openFolder">Open folder…</button>
+        <button id="theme" class="icon" aria-label="Switch to light theme" title="Switch theme">☼</button>
+        <button id="settings" class="icon" aria-label="Settings" title="Settings">⚙</button>
+        <button id="openExport" class="primary" disabled>Save day as MP4…</button>
+        <button id="installUpdate" hidden></button>
+      </div>
+    </header>
+    <main class="work">
+      <aside class="rail" aria-label="Recording browser">
+        <section class="rail-block">
+          <h2>Recording date</h2>
+          <div class="month"><button id="prevMonth" aria-label="Previous month">‹</button><b id="month"></b><button id="nextMonth" aria-label="Next month">›</button></div>
+          <div class="grid7 dow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <div id="calendar" class="grid7 calendar"></div>
+          <p class="legend"><i class="dot"></i>Dates with recordings</p>
+        </section>
+        <section class="rail-block">
+          <form id="go">
+            <div class="cap"><label for="when">Jump to time</label><span class="muted">IST</span></div>
+            <div class="time-entry"><input id="when" type="time" step="1" required><button type="submit">Go</button></div>
+          </form>
+        </section>
+        <section class="rail-block"><div class="queue-title"><h2>Sessions</h2><small id="sessionCount"></small></div><div class="sessions" id="sessions"></div></section>
+      </aside>
+      <section class="stage">
+        <div class="stage-head">
+          <h1 id="dayTitle">Recordings</h1>
+          <div class="switch" role="group" aria-label="Camera view">
+            <button data-view="front" aria-pressed="true">Front</button><button data-view="rear" aria-pressed="false">Rear</button><button data-view="both" aria-pressed="false">Side by side</button>
+          </div>
+        </div>
+        <div class="shell">
+          <div class="screen" id="screen">
+            <video id="film" playsinline preload="auto" aria-label="Dashcam playback"></video>
+            <div class="panels" id="panels" hidden>
+              <div class="panel" data-cam="front"><span class="cam-tag">Front camera</span><span class="missing-camera" hidden>Front camera unavailable</span></div>
+              <div class="panel" data-cam="rear"><span class="cam-tag">Rear camera</span><span class="missing-camera" hidden>Rear camera unavailable</span></div>
+            </div>
+            <div id="gapBox" class="empty">
+              <strong id="gapTitle">Open a recording folder</strong><small id="nextLabel">Select the folder containing your Qubo recordings.</small>
+              <button id="nextFootage" hidden>Go to next recording</button>
+            </div>
+          </div>
+          <div class="playbar">
+            <div class="row"><button id="play" class="play primary" aria-label="Play" disabled>▶</button><button class="plain" data-step="-10">−10s</button><button class="plain" data-step="10">+10s</button></div>
+            <div class="clock"><strong id="clock">00:00:00</strong> IST</div>
+            <label class="row"><span class="muted">Speed</span><select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+          </div>
+          <div class="timeline">
+            <div class="timeline-title"><h2>Day timeline</h2><div class="mini-key"><i></i> Footage <i></i> Gap</div></div>
+            <div class="tracks"><span>Front</span><div id="frontTrack" class="track"></div><span>Rear</span><div id="rearTrack" class="track reartrack"></div></div>
+            <input class="range" type="range" id="scrub" aria-label="Seek by recording time" step="1000" disabled>
+            <div class="ticks"><span id="startLabel"></span><span id="middleLabel"></span><span id="endLabel"></span></div>
+          </div>
+        </div>
+        <div class="files"><span id="filename"></span><span>Continuous playback · Skip recording gaps</span></div>
+        <div id="status" class="notice" role="status">Choose a recording folder to begin.</div>
+        <div id="exportStatus" class="notice" hidden><span role="status" id="exportMessage"></span><progress id="exportProgress" max="1"></progress><button id="cancelExport">Cancel export</button></div>
+      </section>
+    </main>
+    <footer id="rootName" class="footer"></footer>
+  </div>
+  <dialog id="exportDialog" class="export-modal" aria-labelledby="exportTitle">
+    <div class="sheet-head"><div><h2 id="exportTitle">Save day as MP4</h2><p class="help" id="exportDate"></p></div><button id="closeExport" class="icon" aria-label="Close">×</button></div>
+    <p>Combine the selected day’s recordings in time order into one video.</p>
+    <fieldset><legend>Camera layout</legend><div class="choices">
+      <label><input type="radio" name="layout" value="front" checked>Front</label>
+      <label><input type="radio" name="layout" value="rear">Rear</label>
+      <label><input type="radio" name="layout" value="both">Side by side</label>
+    </div></fieldset>
+    <div class="export-summary"><div><span>Source clips</span><b id="clipTotal"></b></div><div><span>Combined viewing time</span><b id="runTime"></b></div><div><span>Output</span><b>1 MP4 file</b></div></div>
+    <p class="help" id="layoutHelp"></p>
+    <div class="export-bottom"><small>Choose a filename and save location in the next window.</small><button class="primary" id="save">Save as…</button></div>
+  </dialog>
+</body>
+</html>

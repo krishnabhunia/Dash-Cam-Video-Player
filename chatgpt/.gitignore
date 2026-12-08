@@ -1,0 +1,5 @@
+!/release/
+/release/build/
+/release/cache/
+/artifacts/
+/downloads/*.tmp
