@@ -14,14 +14,21 @@
 - Clips play one after another by themselves, as one continuous recording.
 - Emergency clips play in their place inside the drive, with an orange mark and their own buttons.
 - Front and Rear switch at the same moment of the drive.
+- Both shows the front and the rear camera together, for normal recordings and for emergency clips. The rear picture is kept in step with the front one.
+- Two layouts for Both: two equal halves, or one large picture with the other small in a corner. Layout and Swap buttons change them in the player.
+- A minute with no rear recording says so in the rear picture while the front goes on.
+- Sound buttons: Front, Rear and Mute. Only one camera is heard at a time.
+- Full screen with the Full screen button, F11 or a double-click on the video. Esc leaves it.
+- In full screen, moving the mouse brings a bar with the date, time and trip, and a bar with the timeline and a few buttons. They hide again after a few seconds.
+- While the mouse is still, full screen shows a small clock and a thin progress line with the emergency marks, or nothing at all.
 - Trips are found from breaks in the recording. The break length is set in Settings.
 - A timeline of the day shows trips, emergency clips and the moment on screen. Click or drag to jump.
 - Previous trip, Next trip, Next emergency, Back 10 s and Forward 10 s.
 - Speed of 1×, 2×, 4× and 8×.
 - Full picture, or the camera's small preview copies for a slower computer.
-- Keys: Space, Left, Right, Up, Down, F, R, N and E.
+- Keys: Space, Left, Right, Up, Down, F front, R rear, B both, L layout, S swap, A sound front or rear, M mute, N next trip, E next emergency, F11 full screen and Esc.
 - Says so over the video where the camera skipped frames, where a clip could not be played and where there is no rear recording.
-- Save a picture of the moment on screen.
+- Save a picture of the moment on screen. With Both it saves one picture per camera.
 
 ## Saving as one file
 - Save this trip, this day, a stretch of time or several days, with one file per camera.
@@ -49,7 +56,9 @@
 
 ## Settings and look
 - Dashcam folder and save folder.
-- Starting camera, picture, trip break, what happens at the end of a trip, sound and odd dates.
+- What the player starts with (Front, Rear or Both), picture, trip break, what happens at the end of a trip, sound and odd dates.
+- Both cameras: the layout, which camera is on the left or large, and which camera is heard.
+- Full screen: what stays while the mouse is still, and after how many seconds the controls hide.
 - What the Save window starts with: quality, emergency clips, chapters and report.
 - Light and Dark colours, and three text sizes.
 - The main window can be resized and remembers its size and place.

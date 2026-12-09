@@ -106,6 +106,9 @@ public sealed class WindowSizer
         Apply(AppState.Settings.Windows is { } all && all.TryGetValue(key, out var placement) ? placement : null);
     }
 
+    /// <summary>Set by a window that goes to full screen from a maximized state, so closing in full screen still remembers "maximized".</summary>
+    public bool MaximizedBeforeFullScreen { get; set; }
+
     /// <summary>Writes the window's placement into the settings (the caller saves the settings file).</summary>
     public void Save()
     {
@@ -118,7 +121,7 @@ public sealed class WindowSizer
             HasPosition = _hasPosition,
             Width = _normalSize.Width,
             Height = _normalAuto ? 0 : SavedHeight(),
-            Maximized = _window.WindowState == WindowState.Maximized,
+            Maximized = _window.WindowState == WindowState.Maximized || (_window.WindowState == WindowState.FullScreen && MaximizedBeforeFullScreen),
             Split = Split,
         };
         AppState.Settings = AppState.Settings with { Windows = WindowPlacements.With(AppState.Settings.Windows, _key, placement) };

@@ -11,6 +11,8 @@ A Windows app for Qubo dashcam recordings. The camera writes a new clip every mi
 - Pick a day in a calendar and a time, and the video starts there.
 - Clips play one after another by themselves. Nothing is merged or copied.
 - Switch between the front and rear camera at the same moment of the drive.
+- Watch both cameras together, side by side or one large and one small, with the sound of one of them or mute.
+- Full screen with very few controls; the rest shows when the mouse moves.
 - Emergency clips play in their place inside the drive.
 - Save a trip, a day, a stretch of time or several days as one video file per camera.
 - A footage report lists where the camera skipped frames.

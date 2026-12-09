@@ -599,4 +599,14 @@
   <Style Selector="Border.dayrow.ticked">
     <Setter Property="Background" Value="{DynamicResource Dc.TickedBg}" />
   </Style>
+  <!-- The name of a camera in a corner of its picture, when both cameras are on screen -->
+  <Style Selector="Border.panelabel">
+    <Setter Property="Background" Value="#99000000" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="Margin" Value="8" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
 </Styles>

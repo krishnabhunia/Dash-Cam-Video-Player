@@ -70,6 +70,11 @@ public static class InfoContent
         - VLC plays one clip at a time and the app starts the next one when it ends.
         - Front and Rear clips of the same minute carry the same start time, so switching keeps the moment.
         - Each clip's own index lists the time of every frame. A pause of more than half a second between two frames means the camera skipped frames there.
+        ## How both cameras play together
+        - Both starts a second player for the rear clip of the same minute. The front clip leads: when it ends, the next minute starts on both.
+        - A few times a second the two places are compared. When the rear picture has drifted, it is put back at the front picture's place.
+        - Only one of the two clips is opened with its sound track, so two sounds can never play together.
+        - Two pictures at once are heavier for the computer. If they stutter, choose Preview under Picture, or watch one camera.
         ## How videos are saved
         - FFmpeg joins the clips without changing the picture (Full and Preview), or makes a smaller 1080p picture (Compact).
         - The video is written under a temporary name and gets its real name only when it is complete.

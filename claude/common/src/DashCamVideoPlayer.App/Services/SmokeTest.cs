@@ -13,7 +13,7 @@ namespace DashCamVideoPlayer.App.Services;
 
 /// <summary>
 /// Self-test used by the pipeline. It makes a small sample card with FFmpeg, opens it, plays it with VLC, switches
-/// camera, jumps in time, saves videos, opens every window in both colours, checks that nothing is cut off and
+/// camera, shows both cameras together, goes to full screen, jumps in time, saves videos, opens every window in both colours, checks that nothing is cut off and
 /// saves a picture of each. Start the app with --smoke-test &lt;folder&gt;. It never touches the user's own data.
 /// </summary>
 public static class SmokeTest
@@ -127,6 +127,9 @@ public static class SmokeTest
             var picture = window.SavePicture();
             Expect(picture is not null && File.Exists(picture) && new FileInfo(picture).Length > 1000, "Save a picture: no picture file was written");
             Expect(picture is null || Path.GetFullPath(picture).StartsWith(Path.GetFullPath(saveFolder), StringComparison.Ordinal), "Save a picture: the picture went outside the test's own folder");
+
+            // ---- Both cameras, the sound buttons and full screen
+            await BothAndFullScreen(window, dir, saveFolder, failures, log);
 
             // ---- Saving
             var save = new SaveWindow(index, timeline, timeline.Trips[0], SaveScope.Trip, timeline.Local(timeline.StartUnix));
@@ -263,6 +266,166 @@ public static class SmokeTest
         var result2 = (failures.Count == 0 ? "PASSED" : "FAILED") + Environment.NewLine + log + string.Join(Environment.NewLine, failures);
         File.WriteAllText(Path.Combine(dir, "smoke-result.txt"), result2);
         return failures.Count == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// Both cameras together in both layouts, a minute without a rear clip, an emergency clip on both pictures,
+    /// the sound buttons, every new key, and full screen with its bars and with what stays while the mouse is still.
+    /// It leaves the player as it found it: front camera, paused on the first clip.
+    /// </summary>
+    private static async Task BothAndFullScreen(MainWindow window, string dir, string saveFolder, List<string> failures, StringBuilder log)
+    {
+        void Expect(bool ok, string what) { if (!ok) failures.Add(what); }
+        var player = window.Player!;
+        var engine = window.Engine!;
+        var timeline = player.Day!;
+        var before = AppState.Settings;
+
+        // ---- Two equal halves
+        Expect(window.SecondEngine is null, "Both: the second picture should not exist before Both is used");
+        Expect(window.PressKey(Avalonia.Input.Key.B) && player.View == PlayerView.Both, "Both: the B key should show both cameras");
+        var second = window.SecondEngine ?? throw new InvalidOperationException("Both: the second picture could not be started.");
+        Expect(await WaitFor(() => second.FramesShown > 0, 30), "Both: VLC showed no rear picture within 30 seconds");
+        Expect(player.SecondOpen && window.BothShown, "Both: the rear clip of the same minute should be open beside the front clip");
+        await Settle();
+        var (frontPane, rearPane) = window.PaneBounds;
+        Expect(frontPane.X < rearPane.X && Math.Abs(frontPane.Width - rearPane.Width) < 4 && frontPane.Width > 100,
+            $"Both: the halves should be equal with Front on the left; they are {frontPane} and {rearPane}");
+        Check(window, "Player (both, equal halves)", failures);
+        Expect(window.VideoFits, "Player (both): the video covers the timeline or has no room");
+        Save(window, Path.Combine(dir, "24-both-equal-halves.png"));
+
+        // ---- Playing: both pictures move, stay in step and go on into the emergency clip
+        player.GoTo(timeline.Moments[1].StartUnix, play: true);
+        var (leadShown, secondShown) = (engine.FramesShown, second.FramesShown);
+        Expect(await WaitFor(() => engine.Position > 1.5 && engine.FramesShown > leadShown + 5 && second.FramesShown > secondShown + 5, 20), "Both: the two pictures did not both play");
+        var apart = Math.Abs(engine.Position - second.Position);
+        Expect(apart < 1.5, $"Both: the two pictures are {apart:0.0} seconds apart");
+        Expect(await WaitFor(() => player.MomentIndex == 2 && player.Current!.IsEmergency && player.SecondOpen, 20), "Both: the emergency clip should play on both pictures in its place");
+        secondShown = second.FramesShown;
+        Expect(await WaitFor(() => second.FramesShown > secondShown + 3, 15), "Both: the rear picture of the emergency clip did not play");
+        Expect(window.ClockShown.Contains("Emergency clip"), $"Both: the clock line should say Emergency clip, it reads \"{window.ClockShown}\"");
+        log.AppendLine($"Both: front and rear played together, {apart:0.00} s apart, and went on into the emergency clip");
+
+        // ---- A minute without a rear clip: the front goes on, the rear half says so
+        player.GoToMoment(5, play: true);
+        leadShown = engine.FramesShown;
+        Expect(await WaitFor(() => engine.FramesShown > leadShown + 3, 15), "Both: the front picture should go on in a minute without a rear clip");
+        await Settle();
+        Expect(player.Note == PlayerNote.None && player.Second == SecondNote.NoRecording && window.SecondNoteShown.Contains("no Rear recording"),
+            $"Both: the rear half should say there is no rear recording, it says \"{window.SecondNoteShown}\"");
+        Check(window, "Player (both, no rear)", failures);
+        Save(window, Path.Combine(dir, "25-both-no-rear.png"));
+
+        // ---- One large, one small, and the swap
+        player.GoTo(timeline.Moments[0].StartUnix + 1, play: false);
+        secondShown = second.FramesShown;
+        await WaitFor(() => second.FramesShown > secondShown, 15);
+        Expect(window.PressKey(Avalonia.Input.Key.L) && AppState.Settings.BothLayout == BothLayout.LargeSmall, "Both: the L key should change the layout");
+        await Settle();
+        (frontPane, rearPane) = window.PaneBounds;
+        Expect(rearPane.Width < frontPane.Width * 0.4 && rearPane.Width > 100 && rearPane.Right <= frontPane.Right && rearPane.Bottom <= frontPane.Bottom,
+            $"Both: Rear should be the small picture inside the large one; they are {frontPane} and {rearPane}");
+        Check(window, "Player (both, large and small)", failures);
+        Save(window, Path.Combine(dir, "26-both-large-small.png"));
+        Expect(window.PressKey(Avalonia.Input.Key.S) && AppState.Settings.BothFirst == Camera.Rear, "Both: the S key should swap the pictures");
+        await Settle();
+        (frontPane, rearPane) = window.PaneBounds;
+        Expect(frontPane.Width < rearPane.Width * 0.4, $"Both: after the swap Front should be the small picture; they are {frontPane} and {rearPane}");
+        Check(window, "Player (both, swapped)", failures);
+        Save(window, Path.Combine(dir, "27-both-swapped.png"));
+        window.SwapBoth();
+
+        // ---- Save a picture writes one file per camera
+        var picture = window.SavePicture();
+        Expect(picture is not null && File.Exists(picture) && window.LastRearPicture is { } rearPicture && File.Exists(rearPicture) && rearPicture.EndsWith("_Rear.png", StringComparison.Ordinal)
+            && Path.GetFullPath(rearPicture).StartsWith(Path.GetFullPath(saveFolder), StringComparison.Ordinal), "Both: Save a picture should write a Front and a Rear picture into the save folder");
+
+        // ---- Sound: only one camera is heard, and Mute
+        Expect(window.SoundCamera == Camera.Front && engine.OpenedWithSound && !second.OpenedWithSound, "Sound: with Both the front camera should be heard first, and the rear clip opened without sound");
+        Expect(window.PressKey(Avalonia.Input.Key.A) && window.SoundCamera == Camera.Rear && !engine.OpenedWithSound && second.OpenedWithSound,
+            "Sound: the A key should move the sound to the rear camera and take it from the front one");
+        Expect(window.SoundShown == "Sound: Rear", $"Sound: the full screen button should read \"Sound: Rear\", it reads \"{window.SoundShown}\"");
+        Expect(window.PressKey(Avalonia.Input.Key.M) && window.SoundCamera is null && !engine.Sound && !second.Sound && window.SoundShown == "Sound: Mute", "Sound: the M key should mute both pictures");
+        window.PressKey(Avalonia.Input.Key.M);
+        Expect(window.SoundCamera == Camera.Rear && second.Sound, "Sound: M again should bring the rear sound back");
+        window.NextSound();
+        Expect(window.SoundCamera is null, "Sound: after Rear the sound button should go to Mute");
+        window.NextSound();
+        Expect(window.SoundCamera == Camera.Front && engine.OpenedWithSound && !second.OpenedWithSound, "Sound: after Mute the sound button should go to Front");
+        window.SetSound(Camera.Rear);
+        Expect(window.SetView(PlayerView.Front) && !window.BothShown && engine.OpenedWithSound && window.SoundCamera == Camera.Front,
+            "Sound: with only the front camera on screen its own sound should play, whatever was chosen for Both");
+        window.SetSound(Camera.Rear);
+        Expect(window.SoundCamera == Camera.Front, "Sound: with only the front camera on screen the rear sound cannot be chosen");
+        Expect(window.SetView(PlayerView.Both) && window.SoundCamera == Camera.Rear && !engine.OpenedWithSound, "Sound: back in Both the rear sound that was chosen should be heard again");
+        window.SetSound(Camera.Front);
+        window.SetLayout(BothLayout.Halves);
+        log.AppendLine("Sound: front, rear and mute are exclusive; the clip of the camera that is not heard is opened without its sound track");
+
+        // ---- Full screen: the bars, what stays while the mouse is still, the keys, and back
+        AppState.Settings = AppState.Settings with { FullScreenHideSeconds = 30, FullScreenIdle = FullScreenIdle.ClockAndLine };
+        var size = window.ClientSize;
+        Expect(window.PressKey(Avalonia.Input.Key.F11) && window.IsFullScreen && window.FullBarsShown, "Full screen: F11 should open it with the bars showing");
+        await Task.Delay(1200);
+        Check(window, "Full screen (bars)", failures, limitHeight: false);
+        Expect(window.VideoFits, "Full screen: the video has no room");
+        Save(window, Path.Combine(dir, "28-full-screen-bars.png"));
+        window.ShowFullBars(false);
+        await Settle();
+        Expect(!window.FullBarsShown && window.FullIdleShown && window.FullClockShown.Length >= 8, $"Full screen: with the mouse still the small clock and the progress line should stay; the clock reads \"{window.FullClockShown}\"");
+        Check(window, "Full screen (clock and line)", failures, limitHeight: false);
+        Save(window, Path.Combine(dir, "29-full-screen-clock-and-line.png"));
+        var playing = player.IsPlaying;
+        Expect(window.PressKey(Avalonia.Input.Key.Space) && player.IsPlaying != playing, "Full screen: Space should still play and pause");
+        if (player.IsPlaying) player.TogglePlay();
+        window.SetLayout(BothLayout.LargeSmall);
+        AppState.Settings = AppState.Settings with { FullScreenIdle = FullScreenIdle.Nothing };
+        window.SettingsChanged(cardOrTrips: false);
+        await Settle();
+        Expect(!window.FullBarsShown && !window.FullIdleShown, "Full screen: with Nothing chosen in Settings only the video should be left");
+        Check(window, "Full screen (nothing)", failures, limitHeight: false);
+        Save(window, Path.Combine(dir, "30-full-screen-nothing.png"));
+        window.SetLayout(BothLayout.Halves);
+        AppState.Settings = AppState.Settings with { FullScreenHideSeconds = 1 };
+        window.ShowFullBars(true);
+        Expect(window.FullBarsShown, "Full screen: moving the mouse should bring the bars");
+        Expect(await WaitFor(() => !window.FullBarsShown, 6), "Full screen: the bars should hide by themselves after the seconds set in Settings");
+        Expect(window.PressKey(Avalonia.Input.Key.Escape) && !window.IsFullScreen, "Full screen: Esc should leave it");
+        await WaitFor(() => window.ClientSize == size, 5);
+        await Settle();
+        Expect(!window.FullBarsShown && !window.FullIdleShown, "Full screen: nothing of it should be left after Esc");
+        Check(window, "Player (after full screen)", failures);
+        Expect(window.VideoFits, "Player (after full screen): the video covers the timeline or has no room");
+        log.AppendLine("Full screen: bars, clock and progress line, nothing, auto-hide, keys and Esc");
+
+        // ---- The same choices in Settings
+        AppState.Settings = before with { SaveFolder = AppState.Settings.SaveFolder };
+        window.SettingsChanged(cardOrTrips: false);
+        var settings = new SettingsWindow(window);
+        settings.Show();
+        await Settle();
+        settings.ChooseViews(PlayerView.Both, BothLayout.LargeSmall, Camera.Rear, Camera.Rear, FullScreenIdle.Nothing, 9);
+        Expect(AppState.Settings is { StartView: PlayerView.Both, BothLayout: BothLayout.LargeSmall, BothFirst: Camera.Rear, SoundFrom: Camera.Rear, FullScreenIdle: FullScreenIdle.Nothing, FullScreenHideSeconds: 9 },
+            "Settings: the choices for both cameras and full screen were not taken");
+        if (settings.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault() is { } scroll)
+        {
+            scroll.Offset = new Vector(0, 300);
+            await Settle();
+        }
+        Check(settings, "Settings (both cameras, full screen)", failures);
+        Save(settings, Path.Combine(dir, "31-settings-both-full-screen.png"));
+        settings.ChooseViews(PlayerView.Front, BothLayout.Halves, Camera.Front, Camera.Front, FullScreenIdle.ClockAndLine, 3);
+        settings.Close();
+        await Settle();
+        Expect(AppState.Settings is { FirstView: PlayerView.Front, BothLayout: BothLayout.Halves, SoundFrom: Camera.Front, Sound: true }, "Settings: the choices were not put back");
+
+        // ---- Back to one camera, as the rest of the test expects
+        Expect(window.PressKey(Avalonia.Input.Key.F) && player.View == PlayerView.Front && !window.BothShown && !player.SecondOpen, "Both: the F key should go back to the front camera alone");
+        player.GoTo(timeline.Moments[0].StartUnix + 1, play: false);
+        leadShown = engine.FramesShown;
+        await WaitFor(() => engine.FramesShown > leadShown, 15);
+        await Settle();
     }
 
     /// <summary>

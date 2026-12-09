@@ -26,8 +26,17 @@ public partial class SettingsWindow : Window
 
         CardBox.Text = s.CardFolder ?? "";
         SaveBox.Text = SaveRunner.FolderFor(s);
-        CameraBox.ItemsSource = new[] { "Front", "Rear" };
-        CameraBox.SelectedIndex = s.StartCamera == Camera.Rear ? 1 : 0;
+        CameraBox.ItemsSource = new[] { "Front camera", "Rear camera", "Both cameras" };
+        CameraBox.SelectedIndex = (int)s.FirstView;
+        BothLayoutBox.ItemsSource = new[] { "Two equal halves", "One large, one small" };
+        BothLayoutBox.SelectedIndex = (int)s.BothLayout;
+        BothFirstBox.ItemsSource = new[] { "Front", "Rear" };
+        BothFirstBox.SelectedIndex = s.BothFirst == Camera.Rear ? 1 : 0;
+        SoundFromBox.ItemsSource = new[] { "Front camera", "Rear camera" };
+        SoundFromBox.SelectedIndex = s.SoundFrom == Camera.Rear ? 1 : 0;
+        IdleBox.ItemsSource = new[] { "A small clock and a progress line", "Nothing" };
+        IdleBox.SelectedIndex = (int)s.FullScreenIdle;
+        HideBox.Value = s.FullScreenHideSeconds;
         PictureBox.ItemsSource = new[] { "Full quality", "Preview (lighter)" };
         PictureBox.SelectedIndex = s.Picture == StreamKind.Preview ? 1 : 0;
         BreakBox.Value = s.TripBreakMinutes;
@@ -49,7 +58,8 @@ public partial class SettingsWindow : Window
         IncludeBeta.IsChecked = s.IncludeBeta;
         _filling = false;
 
-        foreach (var box in new[] { CameraBox, PictureBox, TripEndBox, QualityBox, EmergencyBox, ThemeBox, TextSizeBox }) box.SelectionChanged += (_, _) => Read();
+        foreach (var box in new[] { CameraBox, PictureBox, TripEndBox, QualityBox, EmergencyBox, ThemeBox, TextSizeBox, BothLayoutBox, BothFirstBox, SoundFromBox, IdleBox }) box.SelectionChanged += (_, _) => Read();
+        HideBox.ValueChanged += (_, _) => Read();
         foreach (var check in new[] { SoundCheck, OddCheck, ChaptersCheck, ReportCheck }) check.IsCheckedChanged += (_, _) => Read();
         BreakBox.ValueChanged += (_, _) => Read();
         SaveBox.LostFocus += (_, _) => Read();
@@ -111,6 +121,12 @@ public partial class SettingsWindow : Window
             CardFolder = cardFolder,
             SaveFolder = save.Length == 0 || string.Equals(save, SaveRunner.DefaultFolder, StringComparison.OrdinalIgnoreCase) ? null : save,
             StartCamera = CameraBox.SelectedIndex == 1 ? Camera.Rear : Camera.Front,
+            StartView = (PlayerView)Math.Clamp(CameraBox.SelectedIndex, 0, 2),
+            BothLayout = BothLayoutBox.SelectedIndex == 1 ? BothLayout.LargeSmall : BothLayout.Halves,
+            BothFirst = BothFirstBox.SelectedIndex == 1 ? Camera.Rear : Camera.Front,
+            SoundFrom = SoundFromBox.SelectedIndex == 1 ? Camera.Rear : Camera.Front,
+            FullScreenIdle = IdleBox.SelectedIndex == 1 ? FullScreenIdle.Nothing : FullScreenIdle.ClockAndLine,
+            FullScreenHideSeconds = (int)Math.Clamp(HideBox.Value ?? 3, AppSettings.SmallestHideSeconds, AppSettings.LargestHideSeconds),
             Picture = PictureBox.SelectedIndex == 1 ? StreamKind.Preview : StreamKind.Full,
             TripBreakMinutes = (int)Math.Clamp(BreakBox.Value ?? 3, AppSettings.SmallestTripBreak, AppSettings.LargestTripBreak),
             ContinueToNextTrip = TripEndBox.SelectedIndex != 1,
@@ -129,6 +145,18 @@ public partial class SettingsWindow : Window
             _main?.ApplyLook();
             if (_main is null) (Avalonia.Application.Current as App)?.ApplyTheme(AppState.Settings.Theme);
         }
+    }
+
+    /// <summary>Sets the choices for both cameras and full screen from code; the self-test uses it.</summary>
+    public void ChooseViews(PlayerView start, BothLayout layout, Camera first, Camera soundFrom, FullScreenIdle idle, int hideSeconds)
+    {
+        CameraBox.SelectedIndex = (int)start;
+        BothLayoutBox.SelectedIndex = (int)layout;
+        BothFirstBox.SelectedIndex = first == Camera.Rear ? 1 : 0;
+        SoundFromBox.SelectedIndex = soundFrom == Camera.Rear ? 1 : 0;
+        IdleBox.SelectedIndex = (int)idle;
+        HideBox.Value = hideSeconds;
+        Read();
     }
 
     /// <summary>Sets the colours and text size from code; the self-test uses it.</summary>
