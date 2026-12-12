@@ -108,7 +108,13 @@ jobs:
             echo "::error title=FFmpeg::FFmpeg could not be downloaded from BtbN/FFmpeg-Builds"
             exit 1
           fi
-          unzip -q -j ffmpeg-download/ffmpeg-master-latest-win64-gpl.zip "*/bin/ffmpeg.exe" -d windows/ffmpeg
+          # The runner image of Dec 2026 has no unzip in Git Bash any more; 7-Zip is on every Windows runner.
+          if command -v unzip >/dev/null 2>&1; then
+            unzip -q -j ffmpeg-download/ffmpeg-master-latest-win64-gpl.zip "*/bin/ffmpeg.exe" -d windows/ffmpeg
+          else
+            7z e -y -bso0 -bsp0 ffmpeg-download/ffmpeg-master-latest-win64-gpl.zip -owindows/ffmpeg '-ir!ffmpeg.exe'
+          fi
+          test -f windows/ffmpeg/ffmpeg.exe || { echo "::error title=FFmpeg::ffmpeg.exe was not found in the downloaded archive"; exit 1; }
           rm -rf ffmpeg-download
           version="$(windows/ffmpeg/ffmpeg.exe -hide_banner -version | head -n 1)"
           echo "::notice title=FFmpeg::$version"
