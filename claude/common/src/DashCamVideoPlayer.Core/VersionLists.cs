@@ -16,16 +16,17 @@ public sealed record VersionChoice(ReleaseInfo Release, bool Latest, string? Blo
     public bool IsBeta => Release.Prerelease;
 }
 
-/// <summary>What the window lists: the newer versions on top, the older ones below, and the current one when GitHub knows it.</summary>
+/// <summary>What the window lists: the newer versions on top, the older ones below, and between them the current one (its release, when GitHub knows it).</summary>
 public sealed record VersionSides(IReadOnlyList<VersionChoice> Newer, IReadOnlyList<VersionChoice> Older, ReleaseInfo? Current)
 {
     public static readonly VersionSides None = new(Array.Empty<VersionChoice>(), Array.Empty<VersionChoice>(), null);
 }
 
 /// <summary>
-/// Updating and downgrading share one window (Krishna, 12 Dec 2026): the current version on top, then every newer
-/// version (an update), then every older version (a downgrade), with one set of three filters for both.
-/// The two pipelines behind the button stay separate.
+/// Updating and downgrading share one window with ONE list (Krishna, 12 Dec 2026, design UD2 revision 4, option B):
+/// newest first, so the new versions are on top, the current version is in its place and the old versions are below.
+/// Nothing folds and there are no headings: two tags on every line say what it is, New / Current / Old and
+/// Release / Beta. One set of three filters works on the whole list. The two pipelines behind the button stay separate.
 /// </summary>
 public static class VersionLists
 {
@@ -39,11 +40,24 @@ public static class VersionLists
         _ => "All",
     };
 
-    public const string NewerHeading = "Newer versions · update";
-    public const string OlderHeading = "Older versions · downgrade";
-    public const string CurrentBadge = "Current version";
+    /// <summary>The first tag of a line. Keep these three words exactly.</summary>
+    public const string NewTag = "New";
+    public const string CurrentTag = "Current";
+    public const string OldTag = "Old";
+    /// <summary>The one button at the bottom left: it opens the release notes of the selected line.</summary>
     public const string ChangesLink = "What's changed";
-    public const string CurrentLink = "What's in this version";
+    /// <summary>The main button while the current version's own line is selected.</summary>
+    public const string CurrentAction = "Current version";
+    /// <summary>The main button while a line this copy cannot install is selected.</summary>
+    public const string BlockedAction = "Not available";
+    /// <summary>The line above the filters.</summary>
+    public const string Lead = "Newest first. The tag on each line says new, current or old.";
+
+    /// <summary>The first tag of a newer or an older version's line: New or Old.</summary>
+    public static string Tag(VersionChoice choice) => choice.Older ? OldTag : NewTag;
+
+    /// <summary>The second tag of every line: Release or Beta.</summary>
+    public static string ChannelTag(bool beta) => beta ? "Beta" : "Release";
 
     /// <summary>Every version newer than <paramref name="current"/>, newest first.</summary>
     public static IReadOnlyList<VersionChoice> ForUpdate(IEnumerable<ReleaseInfo> releases, AppVersion current, bool installedCopy)
@@ -95,9 +109,10 @@ public static class VersionLists
         Apply(sides.Newer, filter).Count + Apply(sides.Older, filter).Count;
 
     /// <summary>
-    /// The line that is selected when the lists are shown: <paramref name="keep"/> when it is still there and can be
+    /// The line that is selected when the list is shown: <paramref name="keep"/> when it is still there and can be
     /// installed (newer or older), otherwise the newest full release above the current version that can be installed,
-    /// otherwise the newest newer line that can. An older version is never selected for the user.
+    /// otherwise the newest newer line that can. An older version is never selected for the user: when this returns
+    /// null the window selects the current version's own line.
     /// </summary>
     public static VersionChoice? Preselect(VersionSides shown, AppVersion? keep = null)
     {
@@ -134,15 +149,12 @@ public static class VersionLists
         _ => "There is no older version to go back to.",
     };
 
-    /// <summary>"3 versions" on a section heading.</summary>
-    public static string SectionCount(int n) => n.ToString(CultureInfo.InvariantCulture) + (n == 1 ? " version" : " versions");
-
-    /// <summary>The line above the filters.</summary>
-    public static string Lead(AppVersion current) => $"Current version: v{current} · updates first, downgrades below";
-
-    /// <summary>The line under the lists: what choosing the selected version does, or how many are listed.</summary>
-    public static string Status(VersionSides shown, VersionChoice? selected)
+    /// <summary>The line under the list: what choosing the selected version does, or how many are listed.</summary>
+    /// <param name="currentSelected">True while the current version's own line is the selected one.</param>
+    public static string Status(VersionSides shown, VersionChoice? selected, bool currentSelected = false)
     {
+        if (currentSelected) return "This is the version you have now. Choose a newer or an older version to change it.";
+        if (selected is { Blocked: { } why }) return why + ".";
         if (selected is { Older: true })
             return KeepsPause(selected.Release.Version)
                 ? "A downgrade always asks first. Your settings are backed up first, and updates pause until you resume them."
@@ -156,9 +168,14 @@ public static class VersionLists
             + shown.Older.Count.ToString(CultureInfo.InvariantCulture) + " older listed" + Unusable(shown.Newer.Concat(shown.Older)) + ". Choose a version.";
     }
 
-    /// <summary>The one button: it updates or downgrades, following the selected line.</summary>
-    public static string Action(VersionChoice? selected) =>
-        selected is null ? "Choose a version" : (selected.Older ? "Downgrade to v" : "Update to v") + selected.Release.Version;
+    /// <summary>The main button: it updates or downgrades, following the selected line. It is off for the current version and for a line that cannot be installed.</summary>
+    public static string Action(VersionChoice? selected, bool currentSelected = false)
+    {
+        if (currentSelected) return CurrentAction;
+        if (selected is null) return "Choose a version";
+        if (!selected.CanInstall) return BlockedAction;
+        return (selected.Older ? "Downgrade to v" : "Update to v") + selected.Release.Version;
+    }
 
     /// <summary>The page on GitHub with the release's notes: the address GitHub gave, or the one built from the tag.</summary>
     public static string ReleasePage(ReleaseInfo release) => release.Page ?? UpdateFeed.ReleasePage(release.Tag);

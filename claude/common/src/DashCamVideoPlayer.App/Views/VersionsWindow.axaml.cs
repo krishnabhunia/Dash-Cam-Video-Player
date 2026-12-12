@@ -6,8 +6,9 @@ using DashCamVideoPlayer.Core;
 namespace DashCamVideoPlayer.App.Views;
 
 /// <summary>
-/// The Update or downgrade window (Krishna, 12 Dec 2026). One window for both: the current version on top, every
-/// newer version first (an update), every older version below (a downgrade), filtered by All, Release or Beta.
+/// The Update or downgrade window (Krishna, 12 Dec 2026). One window with one list, newest first: every newer
+/// version on top (an update), the current version in its place, every older version below (a downgrade),
+/// filtered by All, Release or Beta. "What's changed" at the bottom left opens the notes of the selected line.
 /// It opens from the "Update to vx.y.z" button and from Settings. A release installs straight away, a beta asks
 /// once, and a downgrade always asks, saves a copy of the settings first and pauses updates afterwards.
 /// </summary>
@@ -40,7 +41,7 @@ public partial class VersionsWindow : Window
 
     public VersionsViewModel ViewModel => _vm;
 
-    /// <summary>Only the self-test sets it: the links then record the page instead of opening a browser.</summary>
+    /// <summary>Only the self-test sets it: "What's changed" then records the page instead of opening a browser.</summary>
     public Action<string>? PageOpener { get; set; }
 
     private async Task LoadAsync()

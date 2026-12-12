@@ -8,21 +8,25 @@
         Width="700" Height="640" CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource Pg.WindowBg}" Foreground="{DynamicResource Pg.Text}" FontSize="14">
-  <!-- Updating and downgrading in one window: the current version on top, newer versions first, older versions below.
-       The accent colour for an update, a second colour for a downgrade. -->
+  <!-- Updating and downgrading in one window with ONE list, newest first: new versions on top, the current version
+       in its place (light yellow), old versions below. Nothing folds. The accent colour for an update, a second colour
+       for a downgrade. -->
   <Window.Resources>
-    <!-- One version: the line chooses it, the link opens its notes on GitHub. -->
+    <!-- One line: pressing it selects the version. Two tags: New / Current / Old, then Release / Beta. -->
     <DataTemplate x:Key="VersionRow" x:DataType="vm:VersionRowVm">
-      <Border Classes="vrow" Classes.sel="{Binding IsSelected}" Classes.down="{Binding IsOlder}" Classes.off="{Binding !CanInstall}">
-        <Grid ColumnDefinitions="*,Auto,Auto">
+      <Border Classes="vrow" Classes.sel="{Binding IsSelected}" Classes.cur="{Binding IsCurrent}" Classes.off="{Binding IsOff}">
+        <Grid ColumnDefinitions="*,Auto">
           <Button Classes="vpick" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Spoken}">
             <Grid ColumnDefinitions="Auto,*">
               <Panel Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center">
                 <Ellipse Classes="radio" />
-                <Ellipse Classes="radio dot" Classes.down="{Binding IsOlder}" IsVisible="{Binding IsSelected}" />
+                <Ellipse Classes="radio dot" IsVisible="{Binding IsSelected}" />
               </Panel>
               <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Classes="tag place" Classes.new="{Binding IsNew}" Classes.cur="{Binding IsCurrent}" Classes.old="{Binding IsOlder}">
+                    <TextBlock Text="{Binding Tag}" />
+                  </Border>
                   <TextBlock FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Version}" />
                   <Border Classes="tag" Classes.release="{Binding IsRelease}" Classes.beta="{Binding IsBeta}">
                     <TextBlock Text="{Binding Channel}" />
@@ -35,10 +39,7 @@
               </StackPanel>
             </Grid>
           </Button>
-          <Button Grid.Column="1" Classes="link vlink" Command="{Binding PageCommand}" AutomationProperties.Name="{Binding LinkSpoken}">
-            <TextBlock Text="{Binding LinkText}" />
-          </Button>
-          <TextBlock Grid.Column="2" Classes="sub vdate" Text="{Binding Date}" />
+          <TextBlock Grid.Column="1" Classes="sub vdate" Text="{Binding Date}" />
         </Grid>
       </Border>
     </DataTemplate>
@@ -47,14 +48,18 @@
   <DockPanel>
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Pg.PaneBg}" BorderBrush="{DynamicResource Pg.Divider}"
             BorderThickness="0,1,0,0" Padding="20,12">
-      <Grid ColumnDefinitions="*,Auto,Auto">
-        <TextBlock x:Name="LinkHint" Classes="sub" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
-                   Text="“What's changed” opens that version's release notes on GitHub." />
-        <Button x:Name="CancelButton" Grid.Column="1" Classes="secondary" Height="34" Padding="16,0" Margin="0,0,10,0"
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <!-- One button for every line: the release notes of the selected version -->
+        <Button x:Name="ChangesButton" Classes="secondary" Height="34" Padding="14,0" Command="{Binding PageCommand}">
+          <TextBlock Text="{Binding ChangesText}" />
+        </Button>
+        <TextBlock x:Name="ChangesVersion" Grid.Column="1" Classes="sub" FontSize="13" VerticalAlignment="Center" Margin="10,0,12,0"
+                   TextTrimming="CharacterEllipsis" Text="{Binding SelectedVersion}" />
+        <Button x:Name="CancelButton" Grid.Column="2" Classes="secondary" Height="34" Padding="16,0" Margin="0,0,10,0"
                 IsCancel="True" Command="{Binding CancelCommand}">
           <TextBlock Text="Cancel" />
         </Button>
-        <Button x:Name="ActionButton" Grid.Column="2" Classes="primary" Classes.down="{Binding IsDowngrade}" Height="34" Padding="18,0"
+        <Button x:Name="ActionButton" Grid.Column="3" Classes="primary" Classes.down="{Binding IsDowngrade}" Height="34" Padding="18,0"
                 Command="{Binding ActionCommand}">
           <TextBlock Text="{Binding ActionText}" />
         </Button>
@@ -70,23 +75,6 @@
           <TextBlock Text="Check again" />
         </Button>
       </Grid>
-      <!-- The current version, always shown, whatever the filter -->
-      <Border x:Name="CurrentCard" Classes="vcurrent" AutomationProperties.Name="{Binding CurrentSpoken}">
-        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto">
-          <Border Classes="vbadge">
-            <TextBlock x:Name="CurrentBadgeText" Text="{Binding CurrentBadge}" />
-          </Border>
-          <TextBlock x:Name="CurrentVersionText" Grid.Column="1" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,8,0"
-                     Text="{Binding CurrentVersion}" />
-          <Border Grid.Column="2" Classes="tag" Classes.release="{Binding CurrentIsRelease}" Classes.beta="{Binding CurrentIsBeta}">
-            <TextBlock Text="{Binding CurrentChannel}" />
-          </Border>
-          <Button x:Name="CurrentLink" Grid.Column="4" Classes="link vlink" Command="{Binding CurrentPageCommand}" IsVisible="{Binding HasCurrentPage}">
-            <TextBlock Text="{Binding CurrentLinkText}" />
-          </Button>
-          <TextBlock Grid.Column="5" Classes="sub vdate" Text="{Binding CurrentDate}" />
-        </Grid>
-      </Border>
       <ItemsControl x:Name="FilterList" ItemsSource="{Binding Filters}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -113,35 +101,18 @@
       <ScrollViewer x:Name="VersionScroll" IsVisible="{Binding ShowList}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                     Margin="0,0,-12,0" Padding="0,0,12,0">
         <StackPanel>
-          <!-- Updates first -->
-          <Button x:Name="NewerHead" Classes="vhead" Command="{Binding Newer.ToggleCommand}" AutomationProperties.Name="{Binding Newer.Spoken}">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <Panel Width="14" Height="14" Margin="0,0,10,0" VerticalAlignment="Center">
-                <Path Classes="chev" Data="M3,5 L7,9 L11,5" IsVisible="{Binding Newer.IsOpen}" />
-                <Path Classes="chev" Data="M5,3 L9,7 L5,11" IsVisible="{Binding Newer.IsShut}" />
-              </Panel>
-              <TextBlock Grid.Column="1" FontWeight="Bold" VerticalAlignment="Center" Text="{Binding Newer.Heading}" />
-              <TextBlock Grid.Column="2" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Newer.CountText}" />
-            </Grid>
-          </Button>
-          <ItemsControl x:Name="NewerList" ItemsSource="{Binding Newer.Rows}" IsVisible="{Binding Newer.ShowRows}" ItemTemplate="{StaticResource VersionRow}" />
-          <Border x:Name="NewerEmpty" Classes="vempty" IsVisible="{Binding Newer.ShowEmpty}">
-            <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Pg.SubText}" Text="{Binding Newer.EmptyText}" />
+          <!-- New versions on top -->
+          <ItemsControl x:Name="NewerList" ItemsSource="{Binding NewerRows}" ItemTemplate="{StaticResource VersionRow}" />
+          <Border x:Name="NewerEmpty" Classes="vempty" IsVisible="{Binding ShowNewerEmpty}">
+            <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Pg.SubText}" Text="{Binding NewerEmptyText}" />
           </Border>
-          <!-- Downgrades below -->
-          <Button x:Name="OlderHead" Classes="vhead down" Margin="0,6,0,4" Command="{Binding Older.ToggleCommand}" AutomationProperties.Name="{Binding Older.Spoken}">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <Panel Width="14" Height="14" Margin="0,0,10,0" VerticalAlignment="Center">
-                <Path Classes="chev" Data="M3,5 L7,9 L11,5" IsVisible="{Binding Older.IsOpen}" />
-                <Path Classes="chev" Data="M5,3 L9,7 L5,11" IsVisible="{Binding Older.IsShut}" />
-              </Panel>
-              <TextBlock Grid.Column="1" FontWeight="Bold" VerticalAlignment="Center" Text="{Binding Older.Heading}" />
-              <TextBlock Grid.Column="2" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Older.CountText}" />
-            </Grid>
-          </Button>
-          <ItemsControl x:Name="OlderList" ItemsSource="{Binding Older.Rows}" IsVisible="{Binding Older.ShowRows}" ItemTemplate="{StaticResource VersionRow}" />
-          <Border x:Name="OlderEmpty" Classes="vempty" IsVisible="{Binding Older.ShowEmpty}">
-            <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Pg.SubText}" Text="{Binding Older.EmptyText}" />
+          <!-- The current version in its place; no filter hides it -->
+          <ContentControl x:Name="CurrentLine" Content="{Binding CurrentRow}" ContentTemplate="{StaticResource VersionRow}"
+                          HorizontalContentAlignment="Stretch" />
+          <!-- Old versions below -->
+          <ItemsControl x:Name="OlderList" ItemsSource="{Binding OlderRows}" ItemTemplate="{StaticResource VersionRow}" />
+          <Border x:Name="OlderEmpty" Classes="vempty" IsVisible="{Binding ShowOlderEmpty}">
+            <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Pg.SubText}" Text="{Binding OlderEmptyText}" />
           </Border>
         </StackPanel>
       </ScrollViewer>
