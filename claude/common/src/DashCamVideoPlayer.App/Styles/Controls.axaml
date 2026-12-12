@@ -410,7 +410,7 @@
     <Setter Property="Padding" Value="16,32" />
   </Style>
 
-  <!-- One version in the lists: 36 high, the text sizes as before -->
+  <!-- One line of the Update or downgrade list: 36 high, the text sizes as before -->
   <Style Selector="Border.vrow">
     <Setter Property="MinHeight" Value="36" />
     <Setter Property="Margin" Value="0,0,0,4" />
@@ -427,12 +427,19 @@
     <Setter Property="Background" Value="{DynamicResource Pg.ChipOnBg}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Pg.Accent}" />
   </Style>
-  <Style Selector="Border.vrow.sel.down">
-    <Setter Property="Background" Value="{DynamicResource Pg.DownBg}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Pg.Down}" />
-  </Style>
   <Style Selector="Border.vrow.off">
     <Setter Property="Background" Value="{DynamicResource Pg.WindowBg}" />
+  </Style>
+  <Style Selector="Border.vrow.off.sel">
+    <Setter Property="BorderBrush" Value="{DynamicResource Pg.Accent}" />
+  </Style>
+  <!-- The current version: light yellow, also while it is pointed at or selected -->
+  <Style Selector="Border.vrow.cur">
+    <Setter Property="Background" Value="{DynamicResource Pg.CurrentBg}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Pg.CurrentBorder}" />
+  </Style>
+  <Style Selector="Border.vrow.cur.sel">
+    <Setter Property="BorderBrush" Value="{DynamicResource Pg.Accent}" />
   </Style>
   <!-- The part of the line that chooses the version -->
   <Style Selector="Button.vpick">
@@ -459,76 +466,13 @@
       <Setter Property="Foreground" Value="{DynamicResource Pg.SubText}" />
     </Style>
   </Style>
-  <!-- "What's changed" and the date at the end of a line -->
-  <Style Selector="Button.link.vlink">
-    <Setter Property="FontSize" Value="13" />
-    <Setter Property="Padding" Value="8,4" />
-  </Style>
+  <!-- The date at the end of a line -->
   <Style Selector="TextBlock.vdate">
     <Setter Property="FontSize" Value="13" />
     <Setter Property="Width" Value="88" />
     <Setter Property="TextAlignment" Value="Right" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Margin" Value="4,0,12,0" />
-  </Style>
-  <!-- The current version: a strong outline and a filled "Current version" badge -->
-  <Style Selector="Border.vcurrent">
-    <Setter Property="MinHeight" Value="38" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="Padding" Value="10,0,0,0" />
-    <Setter Property="Background" Value="{DynamicResource Pg.PaneBg}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Pg.Text}" />
-  </Style>
-  <Style Selector="Border.vbadge">
-    <Setter Property="CornerRadius" Value="10" />
-    <Setter Property="Padding" Value="10,0" />
-    <Setter Property="Height" Value="20" />
-    <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="Background" Value="{DynamicResource Pg.Text}" />
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource Pg.WindowBg}" />
-    <Setter Property="TextElement.FontSize" Value="12" />
-    <Setter Property="TextElement.FontWeight" Value="Bold" />
-  </Style>
-  <Style Selector="Border.vbadge > TextBlock">
-    <Setter Property="VerticalAlignment" Value="Center" />
-  </Style>
-  <!-- The heading of a part of the list; pressing it folds the part -->
-  <Style Selector="Button.vhead">
-    <Setter Property="Height" Value="36" />
-    <Setter Property="Margin" Value="0,0,0,4" />
-    <Setter Property="Padding" Value="12,0" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Background" Value="{DynamicResource Pg.ChipOnBg}" />
-    <Setter Property="Foreground" Value="{DynamicResource Pg.ChipOnFg}" />
-    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource Pg.ChipOnBg}" />
-      <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
-    </Style>
-    <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource Pg.ChipOnBg}" />
-      <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
-    </Style>
-  </Style>
-  <Style Selector="Button.vhead.down">
-    <Setter Property="Background" Value="{DynamicResource Pg.DownBg}" />
-    <Setter Property="Foreground" Value="{DynamicResource Pg.DownText}" />
-    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource Pg.DownBg}" />
-      <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
-    </Style>
-    <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource Pg.DownBg}" />
-      <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
-    </Style>
-  </Style>
-  <Style Selector="Path.chev">
-    <Setter Property="Stroke" Value="{DynamicResource Pg.Text}" />
-    <Setter Property="StrokeThickness" Value="1.8" />
   </Style>
   <Style Selector="Border.vempty">
     <Setter Property="BorderBrush" Value="{DynamicResource Pg.ControlBorder}" />
@@ -546,9 +490,6 @@
   <Style Selector="Ellipse.radio.dot">
     <Setter Property="StrokeThickness" Value="5" />
     <Setter Property="Stroke" Value="{DynamicResource Pg.Accent}" />
-  </Style>
-  <Style Selector="Ellipse.radio.dot.down">
-    <Setter Property="Stroke" Value="{DynamicResource Pg.Down}" />
   </Style>
   <Style Selector="Border.tag">
     <Setter Property="CornerRadius" Value="9" />
@@ -571,6 +512,30 @@
   <Style Selector="Border.tag.latest">
     <Setter Property="BorderBrush" Value="{DynamicResource Pg.ChipOnFg}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource Pg.ChipOnFg}" />
+  </Style>
+  <!-- The first tag of a line, New / Current / Old: one width, so the versions line up -->
+  <Style Selector="Border.tag.place">
+    <Setter Property="Width" Value="62" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="TextElement.FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="Border.tag.place > TextBlock">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.tag.place.new">
+    <Setter Property="Background" Value="{DynamicResource Pg.ChipOnBg}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Pg.Accent}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Pg.ChipOnFg}" />
+  </Style>
+  <Style Selector="Border.tag.place.cur">
+    <Setter Property="Background" Value="{DynamicResource Pg.CurrentTagBg}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Pg.CurrentBorder}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Pg.CurrentTagText}" />
+  </Style>
+  <Style Selector="Border.tag.place.old">
+    <Setter Property="Background" Value="{DynamicResource Pg.WindowBg}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Pg.SubText}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Pg.SubText}" />
   </Style>
 
   <!-- The steps shown while a version is put in place -->

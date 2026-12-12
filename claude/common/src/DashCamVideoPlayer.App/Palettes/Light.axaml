@@ -58,4 +58,9 @@
   <SolidColorBrush x:Key="Dc.DeleteText" Color="#912018" />
   <SolidColorBrush x:Key="Dc.DeleteBorder" Color="#FDA29B" />
   <SolidColorBrush x:Key="Dc.TickedBg" Color="#E8F1FB" />
+  <!-- The current version in the Update or downgrade list: light yellow. -->
+  <SolidColorBrush x:Key="Pg.CurrentBg" Color="#FEF9C3" />
+  <SolidColorBrush x:Key="Pg.CurrentBorder" Color="#CA8A04" />
+  <SolidColorBrush x:Key="Pg.CurrentTagBg" Color="#FDE68A" />
+  <SolidColorBrush x:Key="Pg.CurrentTagText" Color="#713F12" />
 </ResourceDictionary>

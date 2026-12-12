@@ -182,6 +182,31 @@ public class VersionListsTests
     }
 
     [Fact]
+    public void Every_line_has_two_tags_and_the_current_line_only_shows_its_notes()
+    {
+        // Krishna, 12 Dec 2026 (UD2 revision 4, option B): one list, tags New / Current / Old and Release / Beta.
+        Assert.Equal(new[] { "New", "Current", "Old" }, new[] { VersionLists.NewTag, VersionLists.CurrentTag, VersionLists.OldTag });
+        var sides = Sides("1.3.0");
+        Assert.All(sides.Newer, c => Assert.Equal("New", VersionLists.Tag(c)));
+        Assert.All(sides.Older, c => Assert.Equal("Old", VersionLists.Tag(c)));
+        Assert.Equal("Release", VersionLists.ChannelTag(false));
+        Assert.Equal("Beta", VersionLists.ChannelTag(true));
+
+        // The current version's line can be selected (for "What's changed"), but the main button does nothing there.
+        Assert.Equal("Current version", VersionLists.Action(null, currentSelected: true));
+        Assert.StartsWith("This is the version you have now.", VersionLists.Status(sides, null, currentSelected: true));
+
+        // A line this copy cannot install can be selected for its notes too; the main button says why it is off.
+        var feed = UpdateFeed.Parse("[" + Release("1.6.0") + "," + Release("1.5.0", portable: false) + "]");
+        var blocked = VersionLists.Sides(feed, V("1.7.0"), false).Older[1];
+        Assert.False(blocked.CanInstall);
+        Assert.Equal("Not available", VersionLists.Action(blocked));
+        Assert.Equal("This release has no portable file, so the portable app cannot use it.", VersionLists.Status(sides, blocked));
+        // It is still never selected for the user.
+        Assert.Null(VersionLists.Preselect(VersionLists.Sides(feed, V("1.7.0"), false)));
+    }
+
+    [Fact]
     public void Texts_of_the_window()
     {
         var sides = Sides("1.3.0");
@@ -189,11 +214,8 @@ public class VersionListsTests
         Assert.Equal("Update to v1.4.0", VersionLists.Action(update));
         Assert.Equal("Choose a version", VersionLists.Action(null));
         Assert.Equal("Downgrade to v1.2.0", VersionLists.Action(sides.Older.First(c => c.Release.Version == V("1.2.0"))));
-        Assert.Equal("Current version: v1.3.0 · updates first, downgrades below", VersionLists.Lead(V("1.3.0")));
-        Assert.Equal("Current version", VersionLists.CurrentBadge);
+        Assert.Equal("Newest first. The tag on each line says new, current or old.", VersionLists.Lead);
         Assert.Equal("What's changed", VersionLists.ChangesLink);
-        Assert.Equal("1 version", VersionLists.SectionCount(1));
-        Assert.Equal("3 versions", VersionLists.SectionCount(3));
 
         // The line under the lists says what the selected version does.
         Assert.StartsWith("A release installs without a question.", VersionLists.Status(sides, update));

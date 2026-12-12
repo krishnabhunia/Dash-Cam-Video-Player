@@ -67,10 +67,12 @@
 - The version is shown at the top of the main window and in Settings.
 - The app looks for a newer version at every start. An "Update to vx.y.z" button appears at the top right only when one exists.
 - Updating and downgrading share one window, "Update or downgrade". It opens from the "Update to vx.y.z" button and from Update or downgrade… in Settings.
-- The current version is on top, marked with a "Current version" badge. It stays there whatever the filter.
-- Under it come the newer versions ("Newer versions · update"), newest first, and below them the older versions ("Older versions · downgrade"). Each heading shows how many versions it holds and folds its part when pressed.
-- Three filters work on both parts at once, each with the number of versions behind it: All, Release and Beta.
-- Every version has a "What's changed" link that opens its release notes on GitHub. The current version has "What's in this version".
+- The window shows one list, newest first: the new versions on top, the current version in its place, the old versions below. Nothing folds and there are no headings.
+- Every line has two tags: New, Current or Old, and Release or Beta. The newest release also says Latest.
+- The current version's line is light yellow. It stays whatever the filter.
+- Three filters work on the whole list, each with the number of versions behind it: All, Release and Beta.
+- "What's changed" is one button at the bottom left. It opens the release notes of the selected line on GitHub, and the selected version is shown beside it.
+- The current version's line can be selected to read its notes; the main button then reads "Current version" and is off.
 - A version's line is 36 high, so about nine fit at once; the text keeps its size.
 - One button follows the selected version: "Update to vx.y.z" for a newer one, "Downgrade to vx.y.z" (in a second colour) for an older one. An older version is never selected for you.
 - A release installs straight away, a beta asks once more first, and a downgrade always asks first, keeps a copy of the settings and pauses updates until Resume updates.

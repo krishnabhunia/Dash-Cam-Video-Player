@@ -1,5 +1,14 @@
 # What's new
 
+## 1.4.0
+- Update or downgrade: the versions are now one list, newest first. New versions are on top, the current version is in its place, old versions are below. Nothing folds any more.
+- Every line has two tags: New, Current or Old, and Release or Beta.
+- The current version's line is light yellow.
+- "What's changed" is one button at the bottom left. It opens the release notes of the selected line; the version is shown beside it.
+- The current version's line can be selected to read its notes. The main button then reads "Current version" and is off.
+- A version this copy cannot install can be selected to read its notes too. The main button then reads "Not available".
+- The filters All, Release and Beta work on the whole list; the current version always stays.
+
 ## 1.3.0
 - Updating and downgrading are now in one window, "Update or downgrade". The separate Update and Downgrade windows are gone.
 - The current version is on top with a "Current version" badge. Newer versions come first, older versions below.

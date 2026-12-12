@@ -40,11 +40,10 @@ Updating and downgrading share one window, **Update or downgrade**, opened from 
 
 | Part of the window | Shows |
 |---|---|
-| Current version | the running version, with a "Current version" badge; always shown |
-| Newer versions · update | every version newer than the current one, newest first |
-| Older versions · downgrade | every version older than the current one |
-| Filters | All, Release, Beta (for both parts) |
-| What's changed | on every version: opens its release notes on GitHub |
+| One list, newest first | new versions on top, the current version in its place (light yellow), old versions below |
+| Two tags on every line | New, Current or Old, then Release or Beta |
+| Filters | All, Release, Beta (for the whole list; the current version always stays) |
+| What's changed | one button at the bottom left: opens the release notes of the selected line on GitHub |
 
 A downgrade always asks first, saves a copy of the settings and pauses updates until **Resume updates** is pressed.
 
