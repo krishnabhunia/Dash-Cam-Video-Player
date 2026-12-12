@@ -24,7 +24,7 @@ The first release is `1.0.0`.
 - `NNN` starts at `001` for each new `x.y.z` and counts up across all pull requests on that version.
 - Each new push to a pull request gets the next number. Re-running the same commit keeps its number.
 - The number is reserved by creating the tag on the pull request's commit, so a failed build's number is skipped, never reused.
-- The app ranks `x.y.z-betaNNN` below `x.y.z`. At start-up, beta versions are only offered to people who switched on "Also offer beta (test) versions at start-up". The Update window lists them for everyone under Beta Updates, and the Downgrade window lists older ones under Old Beta Version.
+- The app ranks `x.y.z-betaNNN` below `x.y.z`. At start-up, beta versions are only offered to people who switched on "Also offer beta (test) versions at start-up". The Update or downgrade window lists them for everyone, newer and older, under Beta.
 
 ## The pipeline
 

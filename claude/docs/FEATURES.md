@@ -66,8 +66,13 @@
 ## Updates
 - The version is shown at the top of the main window and in Settings.
 - The app looks for a newer version at every start. An "Update to vx.y.z" button appears at the top right only when one exists.
-- Update window: only newer versions, with the filters All, New Release and Beta Updates.
-- Downgrade window: only older versions, with the filters All Older Version, Old Beta Version and Old Release Version.
-- A downgrade asks first, keeps a copy of the settings and pauses updates until Resume updates.
+- Updating and downgrading share one window, "Update or downgrade". It opens from the "Update to vx.y.z" button and from Update or downgrade… in Settings.
+- The current version is on top, marked with a "Current version" badge. It stays there whatever the filter.
+- Under it come the newer versions ("Newer versions · update"), newest first, and below them the older versions ("Older versions · downgrade"). Each heading shows how many versions it holds and folds its part when pressed.
+- Three filters work on both parts at once, each with the number of versions behind it: All, Release and Beta.
+- Every version has a "What's changed" link that opens its release notes on GitHub. The current version has "What's in this version".
+- A version's line is 36 high, so about nine fit at once; the text keeps its size.
+- One button follows the selected version: "Update to vx.y.z" for a newer one, "Downgrade to vx.y.z" (in a second colour) for an older one. An older version is never selected for you.
+- A release installs straight away, a beta asks once more first, and a downgrade always asks first, keeps a copy of the settings and pauses updates until Resume updates.
 - Optional automatic background updates, and optional beta versions at start-up.
 - An Info window shows this list, what is new, the build details and how the app works.

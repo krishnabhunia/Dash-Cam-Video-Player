@@ -3,7 +3,7 @@ using DashCamVideoPlayer.Core;
 
 namespace DashCamVideoPlayer.App.Views;
 
-/// <summary>The questions and messages of the Update and the Downgrade window.</summary>
+/// <summary>The questions and messages of the Update or downgrade window.</summary>
 public static class VersionDialogs
 {
     public static ConfirmWindow BetaQuestion(AppVersion target) => new(
@@ -36,7 +36,7 @@ public static class VersionDialogs
         new[]
         {
             $"You went back from v{from}. Updates are paused, and the main window shows \"Updates paused\" next to the version.",
-            "The Update window in Settings still lists every newer version.",
+            "Update or downgrade… in Settings still lists every newer version.",
         },
         "Resume updates", isDowngrade: false, cancelText: "Close");
 

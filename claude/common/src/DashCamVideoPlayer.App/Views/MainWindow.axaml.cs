@@ -1251,10 +1251,13 @@ public partial class MainWindow : Window
         if (await VersionDialogs.AfterDowngrade(BuildInfo.DisplayVersion, from).ShowDialog<bool>(this)) ResumeUpdates();
     }
 
-    /// <summary>Opens the Update window. It lists every newer version and selects the one the Update button named.</summary>
-    public UpdateWindow ShowUpdate(Window? owner = null)
+    /// <summary>
+    /// Opens the Update or downgrade window. It lists every newer and every older version and selects the one the
+    /// Update button named.
+    /// </summary>
+    public VersionsWindow ShowUpdate(Window? owner = null)
     {
-        var window = new UpdateWindow(this);
+        var window = new VersionsWindow(this);
         if (_updates.Found is { } found) window.ViewModel.Prefer(found.Version);
         window.ShowDialog(owner ?? this);
         return window;

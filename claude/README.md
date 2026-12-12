@@ -36,12 +36,15 @@ The files are not code-signed, so Windows SmartScreen may ask before the first r
 
 The app checks this repository's Releases at every start. When a newer version exists, an **Update to vx.y.z** button appears at the top right.
 
-Updating and downgrading are two separate windows, both in Settings:
+Updating and downgrading share one window, **Update or downgrade**, opened from that button or from Settings:
 
-| Window | Lists | Filters |
-|---|---|---|
-| Update | only versions newer than the installed one | All, New Release, Beta Updates |
-| Downgrade | only versions older than the installed one | All Older Version, Old Beta Version, Old Release Version |
+| Part of the window | Shows |
+|---|---|
+| Current version | the running version, with a "Current version" badge; always shown |
+| Newer versions · update | every version newer than the current one, newest first |
+| Older versions · downgrade | every version older than the current one |
+| Filters | All, Release, Beta (for both parts) |
+| What's changed | on every version: opens its release notes on GitHub |
 
 A downgrade always asks first, saves a copy of the settings and pauses updates until **Resume updates** is pressed.
 
