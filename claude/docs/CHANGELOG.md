@@ -1,5 +1,15 @@
 # What's new
 
+## 1.3.0
+- Updating and downgrading are now in one window, "Update or downgrade". The separate Update and Downgrade windows are gone.
+- The current version is on top with a "Current version" badge. Newer versions come first, older versions below.
+- Three filters for both parts: All, Release and Beta. They replace the six filters of the two windows.
+- Every version has a "What's changed" link that opens its release notes on GitHub.
+- The lines of the list are smaller (36 high, they were 48), so more versions fit. The text keeps its size.
+- One button follows the selected version: "Update to vx.y.z" or "Downgrade to vx.y.z".
+- Settings has one button, Update or downgrade…, in place of Update… and Downgrade….
+- A release still installs straight away, a beta still asks once, and a downgrade still asks, backs up the settings and pauses updates.
+
 ## 1.2.0
 - New: Both shows the front and the rear camera together, side by side. It works for normal recordings and for emergency clips.
 - A second layout for Both: one large picture with the other small in a corner. Layout and Swap buttons change it, and Settings hold the choice.

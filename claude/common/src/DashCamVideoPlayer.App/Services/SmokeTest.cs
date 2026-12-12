@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
+using DashCamVideoPlayer.App.ViewModels;
 using DashCamVideoPlayer.App.Views;
 using DashCamVideoPlayer.Core;
 
@@ -225,7 +226,7 @@ public static class SmokeTest
             await Settle();
             Expect(AppState.Settings is { Theme: "Light", TextSize: "Normal" }, "Settings: Light and Normal were not put back");
 
-            // ---- Info, Update and Downgrade
+            // ---- Info, Update or downgrade
             var info = new InfoWindow();
             info.Show();
             await Settle();
@@ -619,46 +620,142 @@ public static class SmokeTest
     }
 
     /// <summary>
-    /// The Update window and the Downgrade window: two windows and two pipelines. Update lists only newer versions
-    /// (All, New Release, Beta Updates), Downgrade only older ones (All Older Version, Old Beta Version, Old Release Version).
-    /// </summary>
-
-    /// <summary>
-    /// The Update window and the Downgrade window: two windows and two pipelines. Update lists only newer versions
-    /// (All, New Release, Beta Updates), Downgrade only older ones (All Older Version, Old Beta Version, Old Release Version).
+    /// The Update or downgrade window: one window, two pipelines. The current version on top, the newer versions
+    /// first, the older ones below, and three filters for both parts (All, Release, Beta).
     /// </summary>
     private static async Task VersionWindows(MainWindow window, string dir, string colours, List<string> failures)
     {
         var releases = SampleReleases();
         AppVersion.TryParse("1.3.0", out var installed);
+        var first = colours == "dark";
 
-        var update = new UpdateWindow(window, releases, installed, installedCopy: false);
-        update.Show();
+        var versions = new VersionsWindow(window, releases, installed, installedCopy: false);
+        var opened = new List<string>();
+        versions.PageOpener = opened.Add;
+        versions.Show();
         await Settle();
-        var name = "Update " + colours;
-        Check(update, name, failures);
-        var u = update.ViewModel;
-        if (!u.Filters.Select(f => f.Label).SequenceEqual(new[] { "All", "New Release", "Beta Updates" }))
-            failures.Add($"{name}: the filters are {string.Join(", ", u.Filters.Select(f => f.Label))}");
-        if (u.Rows.Count != 3 || u.Rows.Any(r => r.Choice.Release.Version.CompareTo(installed) <= 0))
-            failures.Add($"{name}: the list must hold only the 3 newer versions, it holds {string.Join(", ", u.Rows.Select(r => r.Version))}");
-        if (u.Selected?.Version != "v1.4.0" || u.ActionText != "Update to v1.4.0" || !u.CanAct)
-            failures.Add($"{name}: the latest release should be selected, the button reads \"{u.ActionText}\"");
-        Save(update, Path.Combine(dir, $"14-update-{colours}.png"));
-        update.Close();
+        var name = "Update or downgrade " + colours;
+        Check(versions, name, failures);
+        var v = versions.ViewModel;
+        bool Newer(VersionRowVm r) => r.Choice.Release.Version.CompareTo(installed) > 0;
+        if (!v.Filters.Select(f => f.Label).SequenceEqual(new[] { "All", "Release", "Beta" }))
+            failures.Add($"{name}: the filters are {string.Join(", ", v.Filters.Select(f => f.Label))}");
+        if (!v.Filters.Select(f => f.Count).SequenceEqual(new[] { 11, 4, 7 }))
+            failures.Add($"{name}: the filter counts are {string.Join(", ", v.Filters.Select(f => f.Count))}, expected 11, 4, 7");
+        if (v.Newer.Rows.Count != 3 || !v.Newer.Rows.All(Newer) || v.Newer.Rows.Any(r => r.IsOlder))
+            failures.Add($"{name}: the first part must hold only the 3 newer versions, it holds {string.Join(", ", v.Newer.Rows.Select(r => r.Version))}");
+        if (v.Older.Rows.Count != 8 || v.Older.Rows.Any(Newer) || v.Older.Rows.Any(r => !r.IsOlder))
+            failures.Add($"{name}: the second part must hold only the 8 older versions, it holds {string.Join(", ", v.Older.Rows.Select(r => r.Version))}");
+        if (v.Selected?.Version != "v1.4.0" || v.ActionText != "Update to v1.4.0" || !v.CanAct || v.IsDowngrade)
+            failures.Add($"{name}: the latest release should be selected, the button reads \"{v.ActionText}\"");
+        if (v.Newer.Rows.Count(r => r.Latest) != 1 || !v.Newer.Rows[0].Latest || v.Older.Rows.Any(r => r.Latest))
+            failures.Add($"{name}: only the newest release is the latest one");
 
-        var downgrade = new DowngradeWindow(window, releases, installed, installedCopy: false);
-        downgrade.Show();
+        // The current version is labelled, always shown, and is in neither part.
+        if (versions.FindControl<TextBlock>("CurrentBadgeText") is not { IsEffectivelyVisible: true, Text: "Current version" }
+            || versions.FindControl<TextBlock>("CurrentVersionText") is not { IsEffectivelyVisible: true, Text: "v1.3.0" })
+            failures.Add($"{name}: the current version is not labelled \"Current version v1.3.0\"");
+        if (v.Newer.Rows.Concat(v.Older.Rows).Any(r => r.Version == "v1.3.0")) failures.Add($"{name}: the current version is listed as a choice");
+        if (versions.FindControl<Border>("CurrentCard") is { } card && versions.FindControl<Button>("NewerHead") is { } newerHead
+            && versions.FindControl<Button>("OlderHead") is { } olderHead)
+        {
+            double Top(Control c) => c.TranslatePoint(new Point(0, 0), versions)?.Y ?? -1;
+            if (!(Top(card) < Top(newerHead) && Top(newerHead) < Top(olderHead)))
+                failures.Add($"{name}: the order must be current version, newer versions, older versions");
+        }
+        else failures.Add($"{name}: the current version card or a heading is missing");
+
+        // Smaller lines, the same text size: a line is 36 high (it was 48).
+        var lines = versions.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("vrow")).ToList();
+        var plain = lines.Where(b => b.DataContext is VersionRowVm { HasNote: false }).ToList();
+        if (plain.Count == 0 || plain.Any(b => b.Bounds.Height < 35.5 || b.Bounds.Height > 40))
+            failures.Add($"{name}: a line should be 36 high, the lines are {string.Join(", ", plain.Select(b => b.Bounds.Height.ToString("0")).Distinct())}");
+        if (lines.SelectMany(b => b.GetVisualDescendants().OfType<TextBlock>()).FirstOrDefault(t => t.Text == "v1.4.0") is not { FontSize: 15 })
+            failures.Add($"{name}: the version text is no longer 15");
+
+        // Every line has its own "What's changed" link to that version's notes on GitHub.
+        foreach (var row in v.Newer.Rows.Concat(v.Older.Rows))
+        {
+            opened.Clear();
+            row.PageCommand.Execute(null);
+            if (opened.Count != 1 || !opened[0].StartsWith("https://github.com/") || !opened[0].EndsWith("/releases/tag/" + row.Version))
+                failures.Add($"{name}: the link of {row.Version} opens \"{string.Join(", ", opened)}\"");
+        }
+        if (lines.Count(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "What's changed" && t.IsEffectivelyVisible)) != lines.Count)
+            failures.Add($"{name}: not every line shows \"What's changed\"");
+        opened.Clear();
+        v.CurrentPageCommand.Execute(null);
+        if (!v.HasCurrentPage || opened.Count != 1 || !opened[0].EndsWith("/releases/tag/v1.3.0"))
+            failures.Add($"{name}: \"What's in this version\" opens \"{string.Join(", ", opened)}\"");
+        if (v.Selected?.Version != "v1.4.0") failures.Add($"{name}: opening a link changed the selected version");
+        Save(versions, Path.Combine(dir, $"14-versions-{colours}.png"));
+
+        // An older version: the same button becomes "Downgrade to", in the second colour.
+        var blocked = v.Older.Rows.Single(r => !r.CanInstall);
+        v.Selected = blocked;
+        if (v.Selected is not null || v.CanAct || v.ActionText != "Choose a version") failures.Add($"{name}: a version that cannot be installed was accepted");
+        v.Older.Rows.First(r => r.Version == "v1.2.0").SelectCommand.Execute(null);
         await Settle();
-        name = "Downgrade " + colours;
-        Check(downgrade, name, failures);
-        var d = downgrade.ViewModel;
-        if (!d.Filters.Select(f => f.Label).SequenceEqual(new[] { "All Older Version", "Old Beta Version", "Old Release Version" }))
-            failures.Add($"{name}: the filters are {string.Join(", ", d.Filters.Select(f => f.Label))}");
-        if (d.Rows.Count == 0 || d.Rows.Any(r => r.Choice.Release.Version.CompareTo(installed) >= 0))
-            failures.Add($"{name}: the list must hold only older versions, it holds {string.Join(", ", d.Rows.Select(r => r.Version))}");
-        Save(downgrade, Path.Combine(dir, $"15-downgrade-{colours}.png"));
-        downgrade.Close();
+        Check(versions, name + " (an older version chosen)", failures);
+        if (v.Selected?.Version != "v1.2.0" || v.ActionText != "Downgrade to v1.2.0" || !v.IsDowngrade || !v.StatusText.Contains("always asks"))
+            failures.Add($"{name}: an older version should read \"Downgrade to v1.2.0\", the button reads \"{v.ActionText}\"");
+        if (v.Newer.Rows.Concat(v.Older.Rows).Count(r => r.IsSelected) != 1) failures.Add($"{name}: more than one line is selected");
+        if (first) Save(versions, Path.Combine(dir, "15-versions-downgrade.png"));
+
+        // The three filters work on both parts at once.
+        v.SelectFilter(2);
+        await Settle();
+        Check(versions, name + " (Beta)", failures);
+        if (v.Newer.Rows.Count != 2 || v.Older.Rows.Count != 5 || v.Newer.Rows.Concat(v.Older.Rows).Any(r => !r.IsBeta) || v.ActionText != "Update to v1.4.0-beta002")
+            failures.Add($"{name}: Beta shows {string.Join(", ", v.Newer.Rows.Concat(v.Older.Rows).Select(r => r.Version))} and the button reads \"{v.ActionText}\"");
+        if (versions.FindControl<TextBlock>("CurrentVersionText") is not { IsEffectivelyVisible: true }) failures.Add($"{name}: a filter hid the current version");
+        if (first) Save(versions, Path.Combine(dir, "15-versions-beta.png"));
+        v.SelectFilter(1);
+        await Settle();
+        if (v.Newer.Rows.Count != 1 || v.Older.Rows.Count != 3 || v.Newer.Rows.Concat(v.Older.Rows).Any(r => r.IsBeta) || v.ActionText != "Update to v1.4.0")
+            failures.Add($"{name}: Release shows {string.Join(", ", v.Newer.Rows.Concat(v.Older.Rows).Select(r => r.Version))}");
+        v.SelectFilter(0);
+        await Settle();
+
+        // A heading folds its part and opens it again.
+        v.Older.ToggleCommand.Execute(null);
+        await Settle();
+        if (v.Older.ShowRows || versions.FindControl<ItemsControl>("OlderList") is not { IsVisible: false }) failures.Add($"{name}: the older versions did not fold");
+        v.Older.ToggleCommand.Execute(null);
+        if (!v.Older.ShowRows) failures.Add($"{name}: the older versions did not open again");
+
+        // While it runs, the steps take the place of the lists: four for an update, five (backup first) for a downgrade.
+        v.Start(v.Selected!.Choice);
+        v.Advance(InstallStep.Verify);
+        await Settle();
+        Check(versions, name + " (update steps)", failures);
+        if (v.ShowList || v.CanAct || v.IsDowngrade || v.Steps.Count != 4 || !v.Steps[0].IsDone || !v.Steps[1].IsNow || v.Steps[2].IsDone)
+            failures.Add($"{name}: the steps are not shown as download done, check running");
+        v.Advance(InstallStep.Install);
+        if (v.CanCancel) failures.Add($"{name}: Cancel is still offered while the files are being replaced");
+        v.Stop();
+        v.Start(v.Older.Rows.First(r => r.Version == "v1.2.0").Choice);
+        v.Advance(InstallStep.Download);
+        await Settle();
+        Check(versions, name + " (downgrade steps)", failures);
+        if (!v.IsDowngrade || v.Steps.Count != 5 || v.Steps[0].Step != InstallStep.Backup || !v.Steps[0].IsDone || !v.Steps[1].IsNow)
+            failures.Add($"{name}: the downgrade steps should start with the backup, then the download");
+        if (first) Save(versions, Path.Combine(dir, "15-versions-downgrade-steps.png"));
+        v.Stop();
+
+        // Nothing newer: the first part says so, nothing is selected, and the older versions stay.
+        v.Load(releases.Where(r => r.Version.CompareTo(installed) <= 0));
+        await Settle();
+        Check(versions, name + " (up to date)", failures);
+        if (!v.Newer.ShowEmpty || !v.Newer.EmptyText.Contains("up to date") || v.CanAct || v.ActionText != "Choose a version" || v.Older.Rows.Count != 8)
+            failures.Add($"{name}: with nothing newer the window should say it is up to date and select nothing: \"{v.Newer.EmptyText}\", \"{v.ActionText}\"");
+        if (first) Save(versions, Path.Combine(dir, "15-versions-up-to-date.png"));
+        // Nothing at all (a build GitHub does not list): both parts say so, and there is no page for the current version.
+        v.Load(Array.Empty<ReleaseInfo>());
+        await Settle();
+        Check(versions, name + " (no versions)", failures);
+        if (!v.Newer.ShowEmpty || !v.Older.ShowEmpty || v.CanAct || v.HasCurrentPage) failures.Add($"{name}: with no versions the window should offer nothing");
+        versions.Close();
         await Settle();
     }
 

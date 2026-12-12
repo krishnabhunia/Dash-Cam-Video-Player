@@ -7,7 +7,7 @@ namespace DashCamVideoPlayer.App.Services;
 
 public sealed record UpdateCheck(ReleaseInfo? Update, string? Error);
 
-/// <summary>The whole release history, for the Update and the Downgrade window.</summary>
+/// <summary>The whole release history, for the Update or downgrade window.</summary>
 public sealed record ReleaseList(IReadOnlyList<ReleaseInfo> Releases, string? Error);
 
 /// <summary>Where an update or a downgrade is, for the steps shown while it runs.</summary>
@@ -62,7 +62,7 @@ public sealed class UpdateService
 
     /// <summary>
     /// Every published release, newest first, read page by page. Nothing is chosen or downloaded here:
-    /// the Update window keeps the newer ones, the Downgrade window the older ones.
+    /// the Update or downgrade window shows the newer ones first and the older ones below.
     /// </summary>
     public async Task<ReleaseList> ListAsync(CancellationToken ct = default)
     {
@@ -131,7 +131,7 @@ public sealed class UpdateService
     }
 
     /// <summary>
-    /// The file of the version the user chose in the Update or the Downgrade window. A background download that is
+    /// The file of the version the user chose in the Update or downgrade window. A background download that is
     /// still running is waited for first, so two downloads never write at the same time; when it was the same
     /// release, its checked file is used instead of downloading again.
     /// </summary>

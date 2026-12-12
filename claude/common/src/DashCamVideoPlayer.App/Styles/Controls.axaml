@@ -347,7 +347,7 @@
     <Setter Property="MinHeight" Value="40" />
     <Setter Property="Padding" Value="10,0" />
   </Style>
-  <!-- Update and Downgrade windows -->
+  <!-- Update or downgrade window -->
   <Style Selector="Button.primary.down">
     <Setter Property="Background" Value="{DynamicResource Pg.Down}" />
     <Setter Property="Foreground" Value="{DynamicResource Pg.OnDown}" />
@@ -403,31 +403,6 @@
       <Setter Property="BorderBrush" Value="{DynamicResource Pg.AccentHover}" />
     </Style>
   </Style>
-  <Style Selector="Button.filter.on.down">
-    <Setter Property="Background" Value="{DynamicResource Pg.Down}" />
-    <Setter Property="Foreground" Value="{DynamicResource Pg.OnDown}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Pg.Down}" />
-    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource Pg.DownHover}" />
-      <Setter Property="Foreground" Value="{DynamicResource Pg.OnDown}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Pg.DownHover}" />
-    </Style>
-    <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource Pg.DownHover}" />
-      <Setter Property="Foreground" Value="{DynamicResource Pg.OnDown}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Pg.DownHover}" />
-    </Style>
-  </Style>
-
-  <!-- The warning at the top of the Downgrade window -->
-  <Style Selector="Border.warn">
-    <Setter Property="Background" Value="{DynamicResource Pg.DownBg}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Pg.DownBorder}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="14,10" />
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource Pg.DownText}" />
-  </Style>
   <Style Selector="Border.empty">
     <Setter Property="BorderBrush" Value="{DynamicResource Pg.ControlBorder}" />
     <Setter Property="BorderThickness" Value="1" />
@@ -435,41 +410,132 @@
     <Setter Property="Padding" Value="16,32" />
   </Style>
 
-  <!-- One version in the list -->
-  <Style Selector="ListBox.versions ListBoxItem">
-    <Setter Property="Padding" Value="14,8" />
-    <Setter Property="Margin" Value="0,0,0,6" />
-    <Setter Property="MinHeight" Value="48" />
+  <!-- One version in the lists: 36 high, the text sizes as before -->
+  <Style Selector="Border.vrow">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Margin" Value="0,0,0,4" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Background" Value="{DynamicResource Pg.CardBg}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Pg.CardBorder}" />
-    <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
+    <Setter Property="ClipToBounds" Value="True" />
   </Style>
-  <Style Selector="ListBox.versions ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Pg.CardBg}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Pg.CardBorder}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
-  </Style>
-  <Style Selector="ListBox.versions ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Border.vrow:pointerover">
     <Setter Property="Background" Value="{DynamicResource Pg.ControlHover}" />
-    <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
   </Style>
-  <Style Selector="ListBox.versions ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Border.vrow.sel">
     <Setter Property="Background" Value="{DynamicResource Pg.ChipOnBg}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Pg.Accent}" />
-    <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
   </Style>
-  <Style Selector="ListBox.versions.down ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Border.vrow.sel.down">
     <Setter Property="Background" Value="{DynamicResource Pg.DownBg}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Pg.Down}" />
-    <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
   </Style>
-  <Style Selector="ListBox.versions ListBoxItem:disabled /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Border.vrow.off">
     <Setter Property="Background" Value="{DynamicResource Pg.WindowBg}" />
-    <Setter Property="Foreground" Value="{DynamicResource Pg.SubText}" />
+  </Style>
+  <!-- The part of the line that chooses the version -->
+  <Style Selector="Button.vpick">
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="12,2,8,2" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
+    </Style>
+    <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
+    </Style>
+    <Style Selector="^:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Pg.SubText}" />
+    </Style>
+  </Style>
+  <!-- "What's changed" and the date at the end of a line -->
+  <Style Selector="Button.link.vlink">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Padding" Value="8,4" />
+  </Style>
+  <Style Selector="TextBlock.vdate">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Width" Value="88" />
+    <Setter Property="TextAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="4,0,12,0" />
+  </Style>
+  <!-- The current version: a strong outline and a filled "Current version" badge -->
+  <Style Selector="Border.vcurrent">
+    <Setter Property="MinHeight" Value="38" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="Padding" Value="10,0,0,0" />
+    <Setter Property="Background" Value="{DynamicResource Pg.PaneBg}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Pg.Text}" />
+  </Style>
+  <Style Selector="Border.vbadge">
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource Pg.Text}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Pg.WindowBg}" />
+    <Setter Property="TextElement.FontSize" Value="12" />
+    <Setter Property="TextElement.FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="Border.vbadge > TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <!-- The heading of a part of the list; pressing it folds the part -->
+  <Style Selector="Button.vhead">
+    <Setter Property="Height" Value="36" />
+    <Setter Property="Margin" Value="0,0,0,4" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource Pg.ChipOnBg}" />
+    <Setter Property="Foreground" Value="{DynamicResource Pg.ChipOnFg}" />
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Pg.ChipOnBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
+    </Style>
+    <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Pg.ChipOnBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
+    </Style>
+  </Style>
+  <Style Selector="Button.vhead.down">
+    <Setter Property="Background" Value="{DynamicResource Pg.DownBg}" />
+    <Setter Property="Foreground" Value="{DynamicResource Pg.DownText}" />
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Pg.DownBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
+    </Style>
+    <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Pg.DownBg}" />
+      <Setter Property="Foreground" Value="{DynamicResource Pg.Text}" />
+    </Style>
+  </Style>
+  <Style Selector="Path.chev">
+    <Setter Property="Stroke" Value="{DynamicResource Pg.Text}" />
+    <Setter Property="StrokeThickness" Value="1.8" />
+  </Style>
+  <Style Selector="Border.vempty">
+    <Setter Property="BorderBrush" Value="{DynamicResource Pg.ControlBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="16,8" />
+    <Setter Property="Margin" Value="0,0,0,4" />
   </Style>
   <Style Selector="Ellipse.radio">
     <Setter Property="Width" Value="16" />

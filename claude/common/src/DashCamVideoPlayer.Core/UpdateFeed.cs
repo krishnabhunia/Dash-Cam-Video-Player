@@ -9,6 +9,9 @@ public sealed record ReleaseInfo(AppVersion Version, string Tag, bool Prerelease
     /// <summary>When GitHub published the release; null when the feed did not say.</summary>
     public DateTimeOffset? Published { get; init; }
 
+    /// <summary>The release's page on GitHub (its notes), or null when the feed gave none on github.com.</summary>
+    public string? Page { get; init; }
+
     public ReleaseAsset? Asset(string name) =>
         Assets.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
 }
@@ -20,13 +23,15 @@ public static class UpdateFeed
     public const string Repo = "dash_cam_video_player";
     public const int PageSize = 100;
     public const string ReleasesApi = "https://api.github.com/repos/" + Owner + "/" + Repo + "/releases?per_page=100";
-    /// <summary>One page of the whole release history (page 1 is the newest), for the Update and Downgrade windows.</summary>
+    /// <summary>One page of the whole release history (page 1 is the newest), for the Update or downgrade window.</summary>
     public static string ReleasesApiPage(int page) =>
         ReleasesApi + "&page=" + Math.Max(1, page).ToString(System.Globalization.CultureInfo.InvariantCulture);
     /// <summary>The newest full release, however many betas were published after it.</summary>
     public const string LatestApi = "https://api.github.com/repos/" + Owner + "/" + Repo + "/releases/latest";
     public const string ReleasesPage = "https://github.com/" + Owner + "/" + Repo + "/releases";
     public const string ChecksumsAssetName = "SHA256SUMS.txt";
+    /// <summary>The page of one release, built from its tag. GitHub sends an old repository name on to the new one.</summary>
+    public static string ReleasePage(string tag) => ReleasesPage + "/tag/" + Uri.EscapeDataString(tag);
 
     public static string PortableAssetName(AppVersion v) => $"DashCamVideoPlayer_{v}_portable.exe";
     public static string SetupAssetName(AppVersion v) => $"DashCamVideoPlayer_{v}_setup.exe";
@@ -67,6 +72,7 @@ public static class UpdateFeed
             {
                 Published = DateTimeOffset.TryParse(Text(r, "published_at"), System.Globalization.CultureInfo.InvariantCulture,
                     System.Globalization.DateTimeStyles.AssumeUniversal, out var published) ? published : null,
+                Page = Text(r, "html_url") is { } page && page.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) ? page : null,
             });
         }
         return list;

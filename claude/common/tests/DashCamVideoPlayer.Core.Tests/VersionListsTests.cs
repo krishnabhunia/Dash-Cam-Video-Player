@@ -29,12 +29,32 @@ public class VersionListsTests
 
     private static string[] Versions(IEnumerable<VersionChoice> list) => list.Select(c => c.Release.Version.ToString()).ToArray();
 
+    private static VersionSides Sides(string current, bool installedCopy = false) => VersionLists.Sides(Feed(), V(current), installedCopy);
+
     [Fact]
     public void The_filters_have_exactly_the_approved_names_and_order()
     {
-        Assert.Equal(new[] { "All", "New Release", "Beta Updates" }, VersionLists.UpdateFilters.Select(VersionLists.Label).ToArray());
-        Assert.Equal(new[] { "All Older Version", "Old Beta Version", "Old Release Version" },
-            VersionLists.DowngradeFilters.Select(VersionLists.Label).ToArray());
+        // Krishna, 12 Dec 2026: one window, three filters.
+        Assert.Equal(new[] { "All", "Release", "Beta" }, VersionLists.Filters.Select(VersionLists.Label).ToArray());
+    }
+
+    [Fact]
+    public void One_window_lists_newer_versions_first_and_older_versions_below_the_current_one()
+    {
+        var sides = Sides("1.3.0");
+        Assert.Equal(new[] { "1.4.0", "1.4.0-beta002", "1.4.0-beta001" }, Versions(sides.Newer));
+        Assert.Equal("1.3.0-beta002", Versions(sides.Older)[0]);
+        Assert.Equal(10, sides.Older.Count);
+        Assert.All(sides.Newer, c => Assert.False(c.Older));
+        Assert.All(sides.Older, c => Assert.True(c.Older));
+        // The current version is known (for its date and its page) but is never a choice.
+        Assert.Equal("1.3.0", sides.Current!.Version.ToString());
+        Assert.DoesNotContain("1.3.0", Versions(sides.Newer.Concat(sides.Older)));
+        // A build GitHub does not list: everything is newer, nothing is the current release.
+        var local = Sides("0.0.0");
+        Assert.Null(local.Current);
+        Assert.Equal(Tags.Length, local.Newer.Count);
+        Assert.Empty(local.Older);
     }
 
     [Fact]
@@ -72,23 +92,22 @@ public class VersionListsTests
     }
 
     [Fact]
-    public void Update_filters_split_releases_and_betas()
+    public void The_three_filters_work_on_both_parts_and_never_on_the_current_version()
     {
-        var list = VersionLists.ForUpdate(Feed(), V("1.2.0"), false);
-        Assert.Equal(6, VersionLists.Apply(list, UpdateFilter.All).Count);
-        Assert.Equal(new[] { "1.4.0", "1.3.0" }, Versions(VersionLists.Apply(list, UpdateFilter.NewRelease)));
-        Assert.Equal(new[] { "1.4.0-beta002", "1.4.0-beta001", "1.3.0-beta002", "1.3.0-beta001" },
-            Versions(VersionLists.Apply(list, UpdateFilter.BetaUpdates)));
-    }
-
-    [Fact]
-    public void Downgrade_filters_split_releases_and_betas()
-    {
-        var list = VersionLists.ForDowngrade(Feed(), V("1.2.0"), false);
-        Assert.Equal(7, VersionLists.Apply(list, DowngradeFilter.AllOlderVersion).Count);
-        Assert.Equal(new[] { "1.1.0", "1.0.0" }, Versions(VersionLists.Apply(list, DowngradeFilter.OldReleaseVersion)));
-        Assert.Equal(new[] { "1.2.0-beta001", "1.1.0-beta003", "1.1.0-beta002", "1.0.0-beta002", "1.0.0-beta001" },
-            Versions(VersionLists.Apply(list, DowngradeFilter.OldBetaVersion)));
+        var sides = Sides("1.2.0");
+        var all = VersionLists.Apply(sides, VersionFilter.All);
+        Assert.Equal(6, all.Newer.Count);
+        Assert.Equal(7, all.Older.Count);
+        var releases = VersionLists.Apply(sides, VersionFilter.Release);
+        Assert.Equal(new[] { "1.4.0", "1.3.0" }, Versions(releases.Newer));
+        Assert.Equal(new[] { "1.1.0", "1.0.0" }, Versions(releases.Older));
+        var betas = VersionLists.Apply(sides, VersionFilter.Beta);
+        Assert.Equal(new[] { "1.4.0-beta002", "1.4.0-beta001", "1.3.0-beta002", "1.3.0-beta001" }, Versions(betas.Newer));
+        Assert.Equal(new[] { "1.2.0-beta001", "1.1.0-beta003", "1.1.0-beta002", "1.0.0-beta002", "1.0.0-beta001" }, Versions(betas.Older));
+        // The current version (a release) stays known under Beta.
+        Assert.Equal("1.2.0", betas.Current!.Version.ToString());
+        // The number on each filter counts both parts.
+        Assert.Equal(new[] { 13, 4, 9 }, VersionLists.Filters.Select(f => VersionLists.Count(sides, f)).ToArray());
     }
 
     [Fact]
@@ -100,24 +119,26 @@ public class VersionListsTests
     }
 
     [Fact]
-    public void The_newest_full_release_is_selected_first()
+    public void The_newest_full_release_above_the_current_version_is_selected_first()
     {
-        var update = VersionLists.ForUpdate(Feed(), V("1.2.0"), false);
-        Assert.Equal("1.4.0", VersionLists.Preselect(update)!.Release.Version.ToString());
-        var down = VersionLists.ForDowngrade(Feed(), V("1.3.0"), false);
-        Assert.Equal("1.2.0", VersionLists.Preselect(down)!.Release.Version.ToString());
-        // Only betas shown: the newest of them.
-        Assert.Equal("1.3.0-beta002", VersionLists.Preselect(VersionLists.Apply(down, DowngradeFilter.OldBetaVersion))!.Release.Version.ToString());
-        Assert.Null(VersionLists.Preselect(Array.Empty<VersionChoice>()));
+        Assert.Equal("1.4.0", VersionLists.Preselect(Sides("1.2.0"))!.Release.Version.ToString());
+        // Only betas shown: the newest newer one.
+        Assert.Equal("1.4.0-beta002", VersionLists.Preselect(VersionLists.Apply(Sides("1.3.0"), VersionFilter.Beta))!.Release.Version.ToString());
+        // Nothing newer: an older version is never selected for the user.
+        Assert.Null(VersionLists.Preselect(Sides("1.4.0")));
+        Assert.Null(VersionLists.Preselect(VersionSides.None));
     }
 
     [Fact]
-    public void A_selection_is_kept_while_it_is_still_shown()
+    public void A_selection_is_kept_while_it_is_still_shown_newer_or_older()
     {
-        var down = VersionLists.ForDowngrade(Feed(), V("1.3.0"), false);
-        Assert.Equal("1.1.0", VersionLists.Preselect(down, V("1.1.0"))!.Release.Version.ToString());
-        var betas = VersionLists.Apply(down, DowngradeFilter.OldBetaVersion);
-        Assert.Equal("1.3.0-beta002", VersionLists.Preselect(betas, V("1.1.0"))!.Release.Version.ToString());
+        var sides = Sides("1.3.0");
+        Assert.Equal("1.1.0", VersionLists.Preselect(sides, V("1.1.0"))!.Release.Version.ToString());
+        Assert.True(VersionLists.Preselect(sides, V("1.1.0"))!.Older);
+        Assert.Equal("1.4.0-beta001", VersionLists.Preselect(sides, V("1.4.0-beta001"))!.Release.Version.ToString());
+        // Filtered away: back to the newest newer line that is shown.
+        var betas = VersionLists.Apply(sides, VersionFilter.Beta);
+        Assert.Equal("1.4.0-beta002", VersionLists.Preselect(betas, V("1.1.0"))!.Release.Version.ToString());
     }
 
     [Fact]
@@ -132,9 +153,13 @@ public class VersionListsTests
         var portable = VersionLists.ForDowngrade(feed, V("1.3.0"), installedCopy: false);
         Assert.Equal(new[] { true, true, false, false }, portable.Select(c => c.CanInstall).ToArray());
         Assert.Contains("portable file", portable[2].Blocked);
-        // A line that cannot be installed is never selected.
-        Assert.Equal("1.2.0", VersionLists.Preselect(portable, V("1.0.1"))!.Release.Version.ToString());
-        Assert.Null(VersionLists.Preselect(portable.Where(c => !c.CanInstall).ToList()));
+        // A line that cannot be installed is never selected, also when it was asked for.
+        var sides = new VersionSides(Array.Empty<VersionChoice>(), portable, null);
+        Assert.Null(VersionLists.Preselect(sides, V("1.0.1")));
+        Assert.Equal("1.1.0", VersionLists.Preselect(sides, V("1.1.0"))!.Release.Version.ToString());
+        var newer = VersionLists.ForUpdate(feed, V("0.9.0"), installedCopy: true);
+        Assert.Equal("1.2.0", VersionLists.Preselect(new VersionSides(newer.Where(c => c.Release.Version != V("1.2.0")).ToList(), portable, null), V("1.2.0"))!.Release.Version.ToString());
+        Assert.Equal("1.0.1", VersionLists.Preselect(new VersionSides(newer.Skip(1).ToList(), Array.Empty<VersionChoice>(), null))!.Release.Version.ToString());
     }
 
     [Fact]
@@ -157,23 +182,50 @@ public class VersionListsTests
     }
 
     [Fact]
-    public void Texts_of_the_two_windows()
+    public void Texts_of_the_window()
     {
-        var update = VersionLists.ForUpdate(Feed(), V("1.3.0"), false);
-        Assert.Equal("Update to v1.4.0", VersionLists.UpdateAction(VersionLists.Preselect(update)));
-        Assert.Equal("Choose a version", VersionLists.UpdateAction(null));
-        Assert.StartsWith("3 newer versions listed.", VersionLists.UpdateStatus(update));
-        Assert.StartsWith("1 newer version listed.", VersionLists.UpdateStatus(update.Take(1).ToList()));
-        Assert.Equal("", VersionLists.UpdateStatus(Array.Empty<VersionChoice>()));
-        Assert.Equal("", VersionLists.DowngradeStatus(Array.Empty<VersionChoice>()));
-        Assert.Contains("up to date", VersionLists.UpdateEmpty(UpdateFilter.All));
-        Assert.Equal("There is no newer beta version.", VersionLists.UpdateEmpty(UpdateFilter.BetaUpdates));
+        var sides = Sides("1.3.0");
+        var update = VersionLists.Preselect(sides);
+        Assert.Equal("Update to v1.4.0", VersionLists.Action(update));
+        Assert.Equal("Choose a version", VersionLists.Action(null));
+        Assert.Equal("Downgrade to v1.2.0", VersionLists.Action(sides.Older.First(c => c.Release.Version == V("1.2.0"))));
+        Assert.Equal("Current version: v1.3.0 · updates first, downgrades below", VersionLists.Lead(V("1.3.0")));
+        Assert.Equal("Current version", VersionLists.CurrentBadge);
+        Assert.Equal("What's changed", VersionLists.ChangesLink);
+        Assert.Equal("1 version", VersionLists.SectionCount(1));
+        Assert.Equal("3 versions", VersionLists.SectionCount(3));
 
-        var feed = UpdateFeed.Parse("[" + Release("1.2.0") + "," + Release("1.1.0", portable: false) + "]");
-        var down = VersionLists.ForDowngrade(feed, V("1.3.0"), false);
-        Assert.Equal("Downgrade to v1.2.0", VersionLists.DowngradeAction(VersionLists.Preselect(down)));
-        Assert.Equal("2 older versions listed, 1 not available for this copy. Your settings are backed up first.", VersionLists.DowngradeStatus(down));
-        Assert.Equal("There is no older release to go back to.", VersionLists.DowngradeEmpty(DowngradeFilter.OldReleaseVersion));
+        // The line under the lists says what the selected version does.
+        Assert.StartsWith("A release installs without a question.", VersionLists.Status(sides, update));
+        Assert.StartsWith("A beta asks one question", VersionLists.Status(sides, sides.Newer[1]));
+        Assert.StartsWith("A downgrade always asks first.", VersionLists.Status(sides, sides.Older[0]));
+        Assert.Equal("3 newer and 10 older listed. Choose a version.", VersionLists.Status(sides, null));
+        Assert.Equal("", VersionLists.Status(VersionSides.None, null));
+        Assert.Contains("up to date", VersionLists.NewerEmpty(VersionFilter.All));
+        Assert.Equal("There is no newer beta version.", VersionLists.NewerEmpty(VersionFilter.Beta));
+        Assert.Equal("There is no older release to go back to.", VersionLists.OlderEmpty(VersionFilter.Release));
+
+        var feed = UpdateFeed.Parse("[" + Release("1.6.0") + "," + Release("1.5.0", portable: false) + "," + Release("1.2.0") + "]");
+        var down = VersionLists.Sides(feed, V("1.7.0"), false);
+        Assert.Equal("0 newer and 3 older listed, 1 not available for this copy. Choose a version.", VersionLists.Status(down, null));
+        // Before 1.5.0 the pause does not exist, and the line says so.
+        Assert.Contains("updates pause until you resume them", VersionLists.Status(down, down.Older[0]));
+        Assert.Contains("v1.2.0 cannot pause updates", VersionLists.Status(down, down.Older[2]));
+    }
+
+    [Fact]
+    public void Every_version_has_a_page_with_its_notes_on_github()
+    {
+        // GitHub's own address wins; without one the page is built from the tag.
+        var listed = UpdateFeed.Parse("""{"tag_name":"v1.7.0","html_url":"https://github.com/krishnabhunia/Password-Generator/releases/tag/v1.7.0","assets":[]}""").Single();
+        Assert.Equal("https://github.com/krishnabhunia/Password-Generator/releases/tag/v1.7.0", VersionLists.ReleasePage(listed));
+        var built = Feed().First(r => r.Version == V("1.4.0-beta002"));
+        Assert.Null(built.Page);
+        Assert.Equal(UpdateFeed.ReleasesPage + "/tag/v1.4.0-beta002", VersionLists.ReleasePage(built));
+        // An address that is not on github.com is never used.
+        var odd = UpdateFeed.Parse("""{"tag_name":"v1.7.0","html_url":"https://example.com/x","assets":[]}""").Single();
+        Assert.Null(odd.Page);
+        Assert.StartsWith("https://github.com/", VersionLists.ReleasePage(odd));
     }
 
     [Fact]

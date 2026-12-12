@@ -200,11 +200,6 @@ public partial class SettingsWindow : Window
 
     private void OnUpdate(object? sender, RoutedEventArgs e) => _main?.ShowUpdate(this);
 
-    private void OnDowngrade(object? sender, RoutedEventArgs e)
-    {
-        if (_main is not null) new DowngradeWindow(_main).ShowDialog(this);
-    }
-
     private void OnResume(object? sender, RoutedEventArgs e)
     {
         _main?.ResumeUpdates();

@@ -4,8 +4,8 @@ namespace DashCamVideoPlayer.App.Services;
 
 /// <summary>
 /// The Update pipeline: download the chosen newer version, check its SHA-256, put it in place, start it.
-/// Updating and downgrading are deliberately two pipelines (Krishna, 2 Dec 2026): this one never backs up
-/// and never pauses anything.
+/// Updating and downgrading share one window but stay two pipelines: this one never backs up and never
+/// pauses anything.
 /// </summary>
 public sealed class UpdatePipeline(UpdateService updates)
 {
@@ -15,7 +15,7 @@ public sealed class UpdatePipeline(UpdateService updates)
     public async Task RunAsync(ReleaseInfo release, IProgress<InstallStep> progress, CancellationToken ct = default)
     {
         if (release.Version.CompareTo(BuildInfo.Version) <= 0)
-            throw new InvalidOperationException($"Version {release.Version} is not newer than the installed one. Use the Downgrade window for older versions.");
+            throw new InvalidOperationException($"Version {release.Version} is not newer than the current one, so it is not an update.");
         var file = await updates.FetchChosenAsync(release, progress, ct);
         ct.ThrowIfCancellationRequested();
         progress.Report(InstallStep.Install);
@@ -40,7 +40,7 @@ public sealed class DowngradePipeline(UpdateService updates)
     public async Task RunAsync(ReleaseInfo release, IProgress<InstallStep> progress, CancellationToken ct = default)
     {
         if (release.Version.CompareTo(BuildInfo.Version) >= 0)
-            throw new InvalidOperationException($"Version {release.Version} is not older than the installed one. Use the Update window for newer versions.");
+            throw new InvalidOperationException($"Version {release.Version} is not older than the current one, so it is not a downgrade.");
 
         progress.Report(InstallStep.Backup);
         AppState.Save();
